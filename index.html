@@ -1,0 +1,1393 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Next Thing">
+<meta name="theme-color" content="#121418">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<title>Next Thing</title>
+<style>
+:root{
+  --bg:#f6f4ef; --card:#ffffff; --ink:#1b1d21; --sub:#5d6169; --line:#e3e0d8;
+  --acc:#1f7a6d; --acc-ink:#ffffff; --acc-soft:#dcefeb;
+  --warn:#b45f06; --warn-soft:#fbead6; --bad:#b3261e; --bad-soft:#f9dedc;
+  --good:#2e7d32; --good-soft:#dcefdc; --chip:#eeebe4;
+  --r:16px; --shadow:0 1px 2px rgba(0,0,0,.05),0 4px 14px rgba(0,0,0,.05);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#121418; --card:#1c1f25; --ink:#eceae5; --sub:#a1a5ad; --line:#2c3038;
+    --acc:#4fb8a8; --acc-ink:#0d1513; --acc-soft:#1d3531;
+    --warn:#f0a34b; --warn-soft:#3a2a17; --bad:#f2847b; --bad-soft:#3d1f1d;
+    --good:#7cc882; --good-soft:#1e3320; --chip:#272b33; --shadow:none;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#121418; --card:#1c1f25; --ink:#eceae5; --sub:#a1a5ad; --line:#2c3038;
+  --acc:#4fb8a8; --acc-ink:#0d1513; --acc-soft:#1d3531;
+  --warn:#f0a34b; --warn-soft:#3a2a17; --bad:#f2847b; --bad-soft:#3d1f1d;
+  --good:#7cc882; --good-soft:#1e3320; --chip:#272b33; --shadow:none;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:17px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;
+  padding:calc(env(safe-area-inset-top) + 8px) 16px calc(env(safe-area-inset-bottom) + 88px);
+  min-height:100vh;overflow-x:hidden}
+header{display:flex;align-items:center;justify-content:space-between;margin:4px 0 12px}
+header h1{font-size:22px;margin:0;letter-spacing:-.01em}
+header .clock{color:var(--sub);font-size:15px}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+.iconbtn{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--chip)}
+.card{background:var(--card);border-radius:var(--r);padding:16px;margin:0 0 12px;box-shadow:var(--shadow);border:1px solid var(--line)}
+.card h2{font-size:15px;text-transform:uppercase;letter-spacing:.06em;color:var(--sub);margin:0 0 8px;font-weight:600}
+.card h3{font-size:19px;margin:0 0 6px}
+.muted{color:var(--sub)} .small{font-size:14px}
+.big{font-size:21px;font-weight:600;line-height:1.3}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:48px;padding:0 18px;border-radius:14px;background:var(--chip);font-weight:600;text-decoration:none;color:var(--ink)}
+.btn.pri{background:var(--acc);color:var(--acc-ink)}
+.btn.warn{background:var(--warn-soft);color:var(--warn)}
+.btn.bad{background:var(--bad-soft);color:var(--bad)}
+.btn.wide{width:100%}
+.btn.sm{min-height:38px;padding:0 12px;font-size:15px;border-radius:11px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row.split>*{flex:1}
+.stack>*+*{margin-top:10px}
+textarea,input,select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px;width:100%}
+textarea{resize:none;min-height:84px}
+input[type=time],input[type=datetime-local],input[type=number]{min-height:46px}
+.inputwrap{position:relative}
+.mic{position:absolute;right:8px;bottom:8px;width:44px;height:44px;border-radius:50%;background:var(--chip);display:grid;place-items:center}
+.mic.on{background:var(--bad);color:#fff}
+.timer{font-variant-numeric:tabular-nums;font-size:64px;font-weight:700;letter-spacing:-.02em;line-height:1;margin:8px 0}
+.timer.over{color:var(--warn)}
+.bar{height:8px;border-radius:8px;background:var(--chip);overflow:hidden}
+.bar>i{display:block;height:100%;background:var(--acc);border-radius:8px}
+.bar.warn>i{background:var(--warn)}
+.callout{border-radius:12px;padding:12px;margin-top:12px;background:var(--warn-soft);color:var(--ink)}
+.callout b{color:var(--warn)}
+.note{border-left:4px solid var(--acc);padding:10px 12px;background:var(--acc-soft);border-radius:10px;margin:8px 0}
+.note.warn{border-color:var(--warn);background:var(--warn-soft)}
+.note.bad{border-color:var(--bad);background:var(--bad-soft)}
+.note.good{border-color:var(--good);background:var(--good-soft)}
+.nudge{position:relative}
+.nudge .kind{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--sub)}
+.nudge.question{border-style:dashed}
+.nudge.challenge{border-color:var(--acc)}
+.nudge.checkin{background:transparent;box-shadow:none}
+.list{list-style:none;margin:0;padding:0}
+.list li{display:flex;gap:10px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.list li:first-child{border-top:0}
+.list .grow{flex:1;min-width:0}
+.list .t{font-weight:600;overflow-wrap:anywhere}
+.pill{display:inline-block;font-size:13px;padding:2px 8px;border-radius:999px;background:var(--chip);color:var(--sub);margin-right:4px}
+.pill.warn{background:var(--warn-soft);color:var(--warn)}
+.pill.bad{background:var(--bad-soft);color:var(--bad)}
+.pill.good{background:var(--good-soft);color:var(--good)}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{padding:8px 12px;border-radius:999px;background:var(--chip);font-size:15px}
+.chip.on{background:var(--acc);color:var(--acc-ink)}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--card);border-top:1px solid var(--line);padding:6px 4px calc(env(safe-area-inset-bottom) + 6px);z-index:5}
+nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;color:var(--sub);padding:6px 0;position:relative}
+nav button svg{width:24px;height:24px}
+nav button.on{color:var(--acc)}
+nav .dot{position:absolute;top:4px;right:calc(50% - 18px);width:8px;height:8px;border-radius:50%;background:var(--warn)}
+.sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:20;display:none;align-items:flex-end;justify-content:center}
+.sheet-bg.show{display:flex}
+.sheet{background:var(--card);width:100%;max-width:560px;border-radius:20px 20px 0 0;padding:20px 16px calc(env(safe-area-inset-bottom) + 20px);max-height:92vh;overflow:auto}
+.sheet h3{margin:0 0 10px;font-size:20px}
+.full{position:fixed;inset:0;z-index:30;background:var(--bg);display:none;flex-direction:column;justify-content:center;padding:32px 24px calc(env(safe-area-inset-bottom) + 32px)}
+.full.show{display:flex}
+.full .huge{font-size:34px;font-weight:700;line-height:1.15;letter-spacing:-.02em}
+.toast{position:fixed;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom) + 86px);background:var(--ink);color:var(--bg);padding:14px 16px;border-radius:14px;z-index:40;transform:translateY(20px);opacity:0;transition:.25s;pointer-events:none;max-width:560px;margin:0 auto}
+.toast.show{transform:none;opacity:1}
+.sep{height:1px;background:var(--line);margin:12px 0}
+.blocks .b{display:flex;justify-content:space-between;padding:8px 0;border-top:1px solid var(--line)}
+.blocks .b:first-child{border-top:0}
+details summary{cursor:pointer;color:var(--sub);font-size:15px;padding:4px 0}
+main{max-width:560px;margin:0 auto}
+a{color:var(--acc)}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div><h1 id="hdr">Next Thing</h1><div class="clock" id="clock"></div></div>
+    <button class="iconbtn" data-act="settings" aria-label="Settings">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+    </button>
+  </header>
+  <div id="view"></div>
+</main>
+
+<nav id="nav">
+  <button data-tab="now"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/></svg>Now</button>
+  <button data-tab="plan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg>Plan</button>
+  <button data-tab="wait"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 21l1.9-5.4A8 8 0 1 1 21 12z"/></svg>Waiting</button>
+  <button data-tab="side"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>Side job</button>
+  <button data-tab="recap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>Recap</button>
+</nav>
+
+<div class="sheet-bg" id="sheetbg"><div class="sheet" id="sheet"></div></div>
+<div class="full" id="full"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+'use strict';
+/* =========================================================
+   Next Thing — everything lives in this phone's storage.
+   No accounts, no servers, nothing is looked up or sent.
+   ========================================================= */
+const KEY = 'nextthing.v1';
+const $ = (s, r = document) => r.querySelector(s);
+const uid = () => Math.random().toString(36).slice(2, 10);
+const pad = n => String(n).padStart(2, '0');
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rand = a => a[Math.floor(Math.random() * a.length)];
+const DAYS = ['sunday','monday','tuesday','wednesday','thursday','friday','saturday'];
+const DSHORT = ['sun','mon','tue','wed','thu','fri','sat'];
+
+const dayKey = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const fromKey = k => { const [y,m,d] = k.split('-').map(Number); return new Date(y, m-1, d); };
+const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+const keyPlus = (k, n) => dayKey(addDays(fromKey(k), n));
+const msAt = (k, min) => fromKey(k).getTime() + min * 60000;
+
+// The "day" runs 4am to 4am, so midnight work still counts as tonight.
+function L() {
+  const d = new Date(); let m = d.getHours()*60 + d.getMinutes();
+  const late = m < 240; const base = late ? addDays(d, -1) : d;
+  if (late) m += 1440;
+  return { T: dayKey(base), min: m, date: base, ms: d.getTime() };
+}
+function fmtClock(m) { m = Math.round(m); m = ((m % 1440) + 1440) % 1440; let h = Math.floor(m/60), mi = m % 60; const ap = h >= 12 ? 'pm' : 'am'; h = h % 12 || 12; return mi ? `${h}:${pad(mi)}${ap}` : `${h}${ap}`; }
+function fmtDur(m) { m = Math.max(0, Math.round(m)); if (m < 60) return `${m} min`; const h = Math.floor(m/60), r = m % 60; return r ? `${h}h ${r}m` : `${h}h`; }
+function dayLabel(k) {
+  const {T} = L(); if (k === T) return 'today'; if (k === keyPlus(T,1)) return 'tomorrow'; if (k === keyPlus(T,-1)) return 'yesterday';
+  const d = fromKey(k); const diff = Math.round((d - fromKey(T)) / 864e5);
+  if (diff > 0 && diff < 7) return DAYS[d.getDay()];
+  return `${DSHORT[d.getDay()]} ${d.getMonth()+1}/${d.getDate()}`;
+}
+function msLabel(ms) { const d = new Date(ms); let m = d.getHours()*60+d.getMinutes(); let k = dayKey(d); if (m < 240) k = dayKey(addDays(d,-1)); return `${dayLabel(k)} ${fmtClock(m)}`; }
+
+/* ---------------- state ---------------- */
+function defaults() {
+  return {
+    v: 1, tasks: [], active: null, hist: {}, gratio: 1, gsamples: 0,
+    waiting: [], people: {},
+    side: { weekly: 0, avail: {}, logs: [], slammed: {}, dayOff: {} },
+    set: { stop: '22:30', recap: '', share: false, shareName: '', sharePhone: '' },
+    leave: null, light: {},
+    nz: { last: [], types: { note:[0,0], question:[0,0], challenge:[0,0], checkin:[0,0] }, pending: null, ignoredRun: 0, switchedAt: 0 },
+    recapDone: {}, stopSeen: {}, onboarded: false, lastDay: null, lastMsg: {}
+  };
+}
+let S;
+try { S = Object.assign(defaults(), JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { S = defaults(); }
+S.side = Object.assign(defaults().side, S.side || {});
+S.set = Object.assign(defaults().set, S.set || {});
+S.nz = Object.assign(defaults().nz, S.nz || {});
+function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+if (navigator.storage && navigator.storage.persist) { try { navigator.storage.persist(); } catch (e) {} }
+
+let UI = { tab: 'now', quick: null, dump: null, notes: [], comp: null, nudge: {} };
+try { UI.tab = localStorage.getItem(KEY + '.tab') || 'now'; } catch (e) {}
+
+/* ---------------- variety helpers ---------------- */
+// Never repeat the same line twice in a row, per message family.
+function vary(family, list, vars = {}) {
+  const last = S.lastMsg[family] || [];
+  let pool = list.map((t, i) => i).filter(i => !last.includes(i));
+  if (!pool.length) pool = list.map((t, i) => i).filter(i => i !== last[last.length - 1]);
+  const i = rand(pool);
+  S.lastMsg[family] = last.concat(i).slice(-Math.min(4, list.length - 1));
+  return fill(list[i], vars);
+}
+function fill(t, v) { return t.replace(/\{(\w+)\}/g, (_, k) => v[k] ?? ''); }
+
+/* ---------------- time guesses ---------------- */
+const TABLE = [
+  [/meal ?prep/, 'meal prep', 60, 'get out the containers. that\'s it.'],
+  [/unload (the )?dishwasher|empty (the )?dishwasher/, 'unload dishwasher', 10, 'open the dishwasher and pull out the top rack'],
+  [/dish(es)?|dishwasher/, 'dishes', 15, 'put the first plate in the sink'],
+  [/\bfold/, 'fold laundry', 15, 'grab one shirt and fold it'],
+  [/laundry|washer|dryer|load of/, 'laundry', 10, 'carry the basket to the washer'],
+  [/vacuum/, 'vacuum', 20, 'plug the vacuum in'],
+  [/sweep/, 'sweep', 10, 'get the broom out'],
+  [/\bmop/, 'mop', 20, 'fill the bucket'],
+  [/\bdust/, 'dust', 15, 'grab a cloth'],
+  [/bathroom|toilet|\btub\b/, 'bathroom', 25, 'spray the sink. just the sink.'],
+  [/kitchen|counter/, 'kitchen', 20, 'clear one counter'],
+  [/trash|garbage|recycl/, 'trash', 5, 'tie up the bag'],
+  [/make (the |my )?bed/, 'bed', 3, 'pull the top sheet up'],
+  [/sheets|change (the )?bed/, 'sheets', 15, 'pull the pillowcases off'],
+  [/shower|\bbath\b/, 'shower', 15, 'turn the water on'],
+  [/email|inbox/, 'email', 15, 'open one email'],
+  [/\bcall\b|phone/, 'call', 10, 'pull up the number'],
+  [/\btext\b|reply|respond|message/, 'reply', 5, 'open the thread'],
+  [/grocer|shopping|\bstore\b|target|costco|walmart/, 'groceries', 45, 'write the first 3 things on a list'],
+  [/cook|dinner|lunch|breakfast|\bmeal/, 'cook', 40, 'get out one pan'],
+  [/\bbill|\bpay\b|rent|invoice/, 'bills', 10, 'open the bank app'],
+  [/budget|finances/, 'budget', 30, 'open the budget'],
+  [/\btax/, 'taxes', 60, 'find one document'],
+  [/workout|\bgym\b|exercise|\brun\b|yoga|stretch/, 'workout', 30, 'put your shoes on'],
+  [/walk (the )?dog|dog walk/, 'dog walk', 20, 'grab the leash'],
+  [/tidy|declutter|pick up|clean up|straighten/, 'tidy', 15, 'put 5 things back where they go'],
+  [/clean/, 'clean', 20, 'grab one cleaning thing'],
+  [/\biron/, 'iron', 20, 'set up the board'],
+  [/\bpack/, 'pack', 20, 'put the bag on the bed'],
+  [/return|post office|\bmail\b|ship/, 'errand', 20, 'put it by the door'],
+  [/errand/, 'errands', 45, 'grab your keys'],
+  [/appointment|schedule|\bbook\b/, 'book appt', 10, 'open the site or pull up the number'],
+  [/homework|study|\bread\b/, 'study', 30, 'open to the right page'],
+  [/water (the )?plants|plants/, 'plants', 5, 'fill the watering can'],
+  [/litter|cat box/, 'litter', 5, 'grab the scoop'],
+  [/fridge|closet|garage|drawer|organi[sz]e/, 'organize', 30, 'pull out 3 things'],
+  [/\bcar\b|\bgas\b/, 'car', 15, 'grab your keys'],
+  [/side (job|gig|hustle)/, 'side job', 60, 'open the thing you were working on'],
+  [/form|paperwork|application/, 'paperwork', 20, 'find the form and put it in front of you'],
+];
+const STUCK_GENERIC = [
+  'stand up and go to where this happens. that\'s the whole step.',
+  'just do 2 minutes. you\'re allowed to stop after 2.',
+  'get the first thing you need into your hand.',
+  'do the smallest most boring piece first.',
+  'open it. don\'t do it yet. just open it.',
+  'say out loud what the very first move is. then do only that.',
+  'set it up so future you can start. that counts.',
+];
+function rowFor(title) { const t = title.toLowerCase(); return TABLE.find(r => r[0].test(t)); }
+function normTitle(t) { return t.toLowerCase().replace(/[^a-z0-9 ]/g, '').replace(/\b(the|a|an|my|some|to|do)\b/g, '').replace(/\s+/g, ' ').trim(); }
+function keyFor(title) { const r = rowFor(title); return r ? r[1] : normTitle(title); }
+function roundEst(m) { return m < 10 ? Math.max(1, Math.round(m)) : Math.round(m / 5) * 5; }
+function parseDur(t) {
+  t = t.toLowerCase(); let m;
+  if ((m = t.match(/(\d+(?:\.\d+)?)\s*(?:h|hr|hrs|hour|hours)\b/))) return Math.round(parseFloat(m[1]) * 60) + ((t.match(/and (?:a )?half/)) ? 30 : 0);
+  if (/\b(an|one) hour\b/.test(t)) return 60;
+  if (/half (an )?hour/.test(t)) return 30;
+  if ((m = t.match(/(\d+)\s*(?:m|min|mins|minute|minutes)\b/))) return +m[1];
+  return null;
+}
+function guess(title) {
+  const said = parseDur(title);
+  if (said) return { est: said, src: 'you said' };
+  const k = keyFor(title); const row = rowFor(title);
+  const h = S.hist[k];
+  if (h && h.length) {
+    const recent = h.slice(-6); let w = 0, s = 0;
+    recent.forEach((v, i) => { const wt = i + 1; w += wt; s += v * wt; });
+    return { est: roundEst(s / w), src: `based on your last ${recent.length === 1 ? 'time' : recent.length + ' times'}` };
+  }
+  const base = row ? row[2] : 15;
+  return { est: roundEst(base * (S.gsamples >= 3 ? S.gratio : 1)), src: S.gsamples >= 3 ? 'adjusted to your pace' : 'first guess' };
+}
+function learn(task, actualMin) {
+  if (actualMin < 1 || task.kind === 'side') return;
+  const k = task.key; S.hist[k] = (S.hist[k] || []).concat(Math.round(actualMin)).slice(-8);
+  const r = clamp(actualMin / (task.est0 || task.est), 0.3, 3);
+  S.gratio = S.gsamples ? clamp(S.gratio * 0.8 + r * 0.2, 0.6, 2.5) : clamp(r, 0.6, 2.5);
+  S.gsamples++;
+}
+function firstStep(task) {
+  const r = rowFor(task.title);
+  const opts = STUCK_GENERIC.slice(); if (r) opts.push(r[3], r[3]);
+  return vary('stuck', opts);
+}
+function shortName(title) {
+  let s = title.trim().replace(/^(do|get|go|finish|start)\s+(the\s+)?/i, '').replace(/^the\s+/i, '');
+  return (s || title).toLowerCase();
+}
+
+/* ---------------- parsing what I type or say ---------------- */
+function parseClock(str, mode = 'next') {
+  const m = String(str).toLowerCase().trim().match(/^(\d{1,2})(?::(\d{2}))?\s*(am|pm|a|p)?$/);
+  if (!m) return null;
+  let h = +m[1], mi = +(m[2] || 0), ap = m[3];
+  if (h > 23 || mi > 59) return null;
+  if (ap) { if (ap[0] === 'p' && h < 12) h += 12; if (ap[0] === 'a' && h === 12) h = 0; return h*60 + mi; }
+  if (h > 12) return h*60 + mi;
+  const {min} = L();
+  if (mode === 'night') { let v = (h === 12 ? 0 : h) * 60 + mi; if (h >= 5 && h <= 11) v += 720; if (h === 12) v = 1440 + mi; if (v < 240) v += 1440; return v; }
+  const a = (h === 12 ? 12 : h) * 60 + mi, p = (h === 12 ? 12 : h + 12) * 60 + mi;
+  if (a > min && a >= 360) return a;
+  if (p > min) return p;
+  return p;
+}
+const TIME_RE = '(\\d{1,2}(?::\\d{2})?\\s*(?:am|pm|a\\.m\\.|p\\.m\\.|a|p)?)';
+function parseDue(t) {
+  const s = t.toLowerCase(); const {T, date} = L(); let due = null, time = null, m;
+  if (/\b(today|tonight|this evening|this afternoon|asap|right now)\b/.test(s)) due = T;
+  else if (/\btomorrow\b/.test(s)) due = keyPlus(T, 1);
+  else if (/\b(this weekend|by the weekend|weekend)\b/.test(s)) { const d = date.getDay(); due = keyPlus(T, d === 6 || d === 0 ? 0 : 6 - d); }
+  else if (/\bnext week\b/.test(s)) { const d = date.getDay(); due = keyPlus(T, ((8 - d) % 7) || 7); }
+  else if (/\b(end of (the )?week|eow)\b/.test(s)) { const d = date.getDay(); due = keyPlus(T, (5 - d + 7) % 7); }
+  else if ((m = s.match(/\b(sun|mon|tue|tues|wed|thu|thur|thurs|fri|sat)(?:day|nesday|sday|urday|r?s?day)?\b/))) {
+    const idx = DSHORT.findIndex(x => m[1].startsWith(x)); const d = date.getDay();
+    due = keyPlus(T, (idx - d + 7) % 7);
+  }
+  else if ((m = s.match(/\b(\d{1,2})\/(\d{1,2})\b/))) { const d = new Date(date.getFullYear(), +m[1]-1, +m[2]); if (dayKey(d) < T) d.setFullYear(d.getFullYear()+1); due = dayKey(d); }
+  else if ((m = s.match(/\bthe (\d{1,2})(st|nd|rd|th)\b/))) { let d = new Date(date.getFullYear(), date.getMonth(), +m[1]); if (dayKey(d) < T) d = new Date(date.getFullYear(), date.getMonth()+1, +m[1]); due = dayKey(d); }
+  if ((m = s.match(new RegExp('\\b(?:by|at|before)\\s+' + TIME_RE + '(?=\\s|$|[,.!?])')))) {
+    const v = parseClock(m[1].replace(/\./g, '')); if (v != null) { time = v; if (!due) due = T; }
+  }
+  return { due, time };
+}
+const URGENT = /\b(pay|bill|rent|due|deadline|urgent|asap|doctor|dentist|vet|prescription|meds|medication|refill|appointment|renew|expir\w*|insurance|tax(es)?|court|school|permission slip|overdue|late fee|cancel|return by|tonight|today)\b/;
+const DROPPY = /\b(maybe|someday|eventually|at some point|would be nice|if i have time|if there'?s time|kinda want|thinking about|one day|might)\b/;
+function cleanTitle(s) {
+  let t = s.trim().replace(/^[-*•\d.)\s]+/, '');
+  for (let i = 0; i < 3; i++) t = t.replace(/^(and|also|then|oh|plus|so|ok|okay|um|uh|like)\b[\s,]*/i, '');
+  t = t.replace(/^(i\s+)?(really\s+)?(need|have|gotta|got|want|should|must|ought)\s+(to\s+)?/i, '')
+       .replace(/^(remember|don'?t forget)\s+to\s+/i, '').replace(/^to\s+/i, '');
+  t = t.replace(/\b(maybe|someday|eventually|at some point|if i have time|if there'?s time)\b/gi, '')
+       .replace(/\b(by|before|on|for)\s+(today|tonight|tomorrow|the weekend|this weekend|next week|end of (the )?week|(sun|mon|tues?|wed(nes)?|thu(rs)?|fri|sat(ur)?)(day)?|\d{1,2}\/\d{1,2}|the \d{1,2}(st|nd|rd|th))\b/gi, '')
+       .replace(/\b(today|tonight|tomorrow)\b/gi, '')
+       .replace(new RegExp('\\b(?:by|at|before)\\s+' + TIME_RE + '(?=\\s|$|[,.!?])', 'gi'), '')
+       .replace(/\(?\b(for\s+)?(\d+(\.\d+)?\s*(h|hr|hrs|hours?|m|min|mins|minutes?)|an hour|half an hour|half hour)\b\)?/gi, '')
+       .replace(/\s+/g, ' ').replace(/[\s,.;:!-]+$/, '').trim();
+  return t ? t[0].toUpperCase() + t.slice(1) : '';
+}
+function splitItems(text) {
+  const first = text.split(/\n+|;|•|\.\s+|\.$|!\s+|\?\s+|,\s*(?:and\s+|then\s+|also\s+)?|\s+(?:and then|then|also|plus)\s+/i);
+  const out = [];
+  for (let p of first) {
+    if (!p || !p.trim()) continue;
+    const ands = p.split(/\s+and\s+/i);
+    if (ands.length > 1 && ands.every(a => a.trim().split(/\s+/).length >= 2) && !ands.slice(1).some(a => /\b(it|them|those|that|this)\b/i.test(a))) out.push(...ands); else out.push(p);
+  }
+  return out.map(s => s.trim()).filter(s => s.replace(/[^a-z]/gi, '').length > 1);
+}
+const RELATIONS = /^(husband|hubby|wife|partner|spouse|kids?|son|daughter|mom|dad|mother|father|roommate|babe|boyfriend|girlfriend|bf|gf|sister|brother|sis|bro|teen|oldest|youngest)$/i;
+const NOT_PERSON = /^(to|it|this|that|these|those|everything|something|stuff|time|help|me|myself|you|a|an|the|some|more|less|them|him|her|one|someone|somebody|that|go)$/i;
+function parseDelegation(s) {
+  const m = s.match(/(?:^|\b)(?:i\s+)?(?:really\s+)?(?:need|want|ask|asking|get|have|gotta get|gotta have|remind|tell)\s+(my\s+)?([A-Za-z][\w'’]*)\s+to\s+(.+)$/i);
+  if (!m) return null;
+  const who = m[2];
+  if (NOT_PERSON.test(who)) return null;
+  const known = Object.keys(S.people).some(p => p.toLowerCase() === who.toLowerCase());
+  if (!(m[1] || RELATIONS.test(who) || known || /^[A-Z]/.test(who) && !/^(I|Ask|Get|Need)$/.test(who))) return null;
+  const { due } = parseDue(m[3]);
+  let what = m[3]
+    .replace(/\b(by|before|on)\s+(today|tonight|tomorrow|the weekend|this weekend|next week|end of (the )?week|(sun|mon|tues?|wed(nes)?|thu(rs)?|fri|sat(ur)?)(day)?|\d{1,2}\/\d{1,2}|the \d{1,2}(st|nd|rd|th))\b/gi, '')
+    .replace(/\b(today|tonight|tomorrow)\b/gi, '')
+    .replace(/\bhis\b/gi, 'your').replace(/\bhimself\b/gi, 'yourself').replace(/\bhim\b/gi, 'you').replace(/\bhe\b/gi, 'you')
+    .replace(/\s+/g, ' ').replace(/[\s,.;:!]+$/, '').trim();
+  let person = who.toLowerCase();
+  if (!m[1] && /^[A-Z]/.test(who)) person = who;
+  return { person, what, due };
+}
+function parseRange(a, b) {
+  const ap = x => (x.match(/(am|pm|a|p)\s*$/i) || [])[1];
+  const raw = x => { const m = x.trim().match(/^(\d{1,2})(?::(\d{2}))?/); return m ? { h: +m[1], m: +(m[2] || 0) } : null; };
+  const A = raw(a), B = raw(b); if (!A || !B) return null;
+  const toM = (o, suf) => { let h = o.h; if (suf) { if (suf[0].toLowerCase() === 'p' && h < 12) h += 12; if (suf[0].toLowerCase() === 'a' && h === 12) h = 0; } return h*60 + o.m; };
+  let sa = ap(a), sb = ap(b);
+  if (!sa && !sb) { if (A.h > 12 || B.h > 12) { sa = sb = null; } else if (B.h < A.h || A.h === 12) { sa = A.h === 12 ? 'p' : 'a'; sb = 'p'; } else { sa = sb = 'p'; } }
+  else if (!sa) { sa = sb; if (toM(A, sa) > toM(B, sb)) sa = 'a'; }
+  else if (!sb) sb = sa;
+  let s = toM(A, sa), e = toM(B, sb);
+  if (e <= s) e += (e === 0 ? 1440 : 720);
+  if (e > 1440 + 240) e = 1440 + 240;
+  return [s, e];
+}
+function parseSide(text) {
+  const s = text.toLowerCase(); const res = { weekly: null, avail: {} , found: 0 };
+  let m = s.match(/(\d+(?:\.\d+)?)\s*(?:hours|hrs|hr|h)\b[^,.;]*?\b(week|weekly|owe)/) || s.match(/owe[^0-9]*(\d+(?:\.\d+)?)/);
+  if (m) res.weekly = parseFloat(m[1]);
+  const segs = s.split(/[,;]|\band\b|\n/);
+  let lastDays = null;
+  for (const seg of segs) {
+    let days = [];
+    if (/week ?days|weeknights|mon(day)?\s*(-|to|thru|through)\s*fri(day)?/.test(seg)) days.push(1,2,3,4,5);
+    if (/week ?ends?/.test(seg)) days.push(0, 6);
+    if (/every ?day|daily|each day|every night|nightly/.test(seg)) days.push(0,1,2,3,4,5,6);
+    const rng = seg.match(/\b(sun|mon|tue|wed|thu|fri|sat)\w*\s*(?:-|to|thru|through)\s*(sun|mon|tue|wed|thu|fri|sat)\w*/);
+    if (rng && !days.length) { let a = DSHORT.indexOf(rng[1]), b = DSHORT.indexOf(rng[2]); for (let i = a; ; i = (i + 1) % 7) { days.push(i); if (i === b) break; } }
+    else if (!rng) { for (const mm of seg.matchAll(/\b(sun|mon|tue|wed|thu|fri|sat)(?:day|s|nesday|sday|urday|rsday)?\b/g)) days.push(DSHORT.indexOf(mm[1])); }
+    const t = seg.match(new RegExp(TIME_RE + '\\s*(?:-|–|to|until|till|til)\\s*' + TIME_RE));
+    if (!days.length && t && lastDays) days = lastDays;
+    if (days.length && t) {
+      const r = parseRange(t[1].replace(/\./g, ''), t[2].replace(/\./g, ''));
+      if (r) { [...new Set(days)].forEach(d => { (res.avail[d] = res.avail[d] || []).push(r); }); res.found++; }
+      lastDays = days;
+    } else if (days.length) lastDays = days;
+  }
+  return res;
+}
+
+/* ---------------- tasks ---------------- */
+function addTask(raw, opts = {}) {
+  const title = cleanTitle(raw) || raw.trim();
+  const ex = S.tasks.find(t => t.status === 'open' && t.title.toLowerCase() === title.toLowerCase());
+  if (ex) return ex;
+  const g = guess(raw);
+  const { due, time } = parseDue(raw);
+  const low = raw.toLowerCase();
+  const t = {
+    id: uid(), title, key: keyFor(title), est: g.est, est0: g.est, estSrc: g.src,
+    status: 'open', due, dueTime: time, slot: null, roll: 0, created: Date.now(),
+    urgent: URGENT.test(low), droppy: DROPPY.test(low), pin: null, kind: opts.kind || 'task'
+  };
+  S.tasks.push(t);
+  return t;
+}
+const openTasks = () => S.tasks.filter(t => t.status === 'open' || t.status === 'missed');
+
+function triage() {
+  const { T, min } = L(); const tom = keyPlus(T, 1);
+  const slammed = isSlammed();
+  const today = [], later = [], drop = [];
+  for (const t of openTasks()) {
+    if (t.kind === 'side') continue;
+    let b, why = '';
+    if (t.pin) { b = t.pin; why = t.pin === 'today' ? 'you put this on today' : t.pin === 'later' ? 'you said this can wait' : 'you said this could go'; }
+    else if (t.status === 'missed') { b = 'today'; why = 'didn\'t happen earlier. still on today'; }
+    else if (t.slot && t.slot.day <= T) { b = 'today'; why = `hard slot ${fmtClock(t.slot.min)}`; }
+    else if (t.slot) { b = 'later'; why = `slotted ${dayLabel(t.slot.day)} ${fmtClock(t.slot.min)}`; }
+    else if (t.due && t.due < T) { b = 'today'; why = 'overdue'; }
+    else if (t.due === T) { b = 'today'; why = t.dueTime != null ? `due by ${fmtClock(t.dueTime)}` : 'due today'; }
+    else if (t.due === tom && t.est <= 30 && !slammed) { b = 'today'; why = 'due tomorrow. quick enough to do now'; }
+    else if (t.urgent) { b = 'today'; why = 'has real consequences if it slips'; }
+    else if (t.droppy || t.roll >= 3) { b = 'drop'; why = t.roll >= 3 ? `rolled over ${t.roll} times` : 'you said maybe'; }
+    else { b = 'later'; why = t.due ? `due ${dayLabel(t.due)}` : 'no deadline'; }
+    (b === 'today' ? today : b === 'drop' ? drop : later).push({ t, why });
+  }
+  const sideToday = planSide().blocks.filter(b => b.day === T).reduce((a, b) => a + (b.end - Math.max(b.start, min)), 0);
+  const cap = Math.max(0, Math.round((stopMin() - min - Math.max(0, sideToday)) * (slammed ? 0.6 : 0.8)));
+  const score = x => (x.t.slot && x.t.slot.day <= T ? 0 : 1e6) + (x.t.slot ? x.t.slot.min : 0)
+    + (x.t.status === 'missed' ? 0 : 1000) + (x.t.due && x.t.due <= T ? 0 : 2000) + (x.t.urgent ? 0 : 3000) + x.t.est;
+  today.sort((a, b) => score(a) - score(b));
+  let used = today.reduce((a, x) => a + x.t.est, 0);
+  // room left? pull in up to 2 quick wins
+  if (!slammed) {
+    later.filter(x => !x.t.slot && !x.t.pin && x.t.est <= 15).sort((a, b) => a.t.created - b.t.created).slice(0, 2).forEach(x => {
+      if (used + x.t.est <= cap) { later.splice(later.indexOf(x), 1); x.why = 'quick one. fits today'; today.push(x); used += x.t.est; }
+    });
+  }
+  let run = 0; today.forEach(x => { run += x.t.est; x.fits = run <= cap; });
+  later.sort((a, b) => (a.t.due || '9999') .localeCompare(b.t.due || '9999') || a.t.created - b.t.created);
+  return { today, later, drop, cap, used, slammed };
+}
+
+/* ---------------- side job ---------------- */
+function weekStart(k) { const d = fromKey(k); const off = (d.getDay() + 6) % 7; return keyPlus(k, -off); }
+function weekDays(wk) { return [0,1,2,3,4,5,6].map(i => keyPlus(wk, i)); }
+function isSlammed(k) { const wk = weekStart(k || L().T); return !!S.side.slammed[wk]; }
+function loggedWeek(wk) { const days = weekDays(wk); return S.side.logs.filter(l => days.includes(l.day)).reduce((a, l) => a + l.min, 0); }
+function sideWindows(k, clipMin) {
+  if (S.side.dayOff[k]) return [];
+  const wd = fromKey(k).getDay();
+  let ws = (S.side.avail[wd] || []).map(w => w.slice()).sort((a, b) => a[0] - b[0]);
+  if (clipMin != null) ws = ws.map(w => [Math.max(w[0], clipMin), w[1]]).filter(w => w[1] - w[0] >= 15);
+  if (isSlammed(k) && wd >= 1 && wd <= 5) { let cap = 45; ws = ws.map(w => { const take = Math.min(cap, w[1] - w[0]); cap -= take; return [w[0], w[0] + take]; }).filter(w => w[1] > w[0]); }
+  return ws;
+}
+const capOf = ws => ws.reduce((a, w) => a + w[1] - w[0], 0);
+function planSide() {
+  const { T, min } = L(); const wk = weekStart(T); const days = weekDays(wk).filter(d => d >= T);
+  const owed = Math.round((+S.side.weekly || 0) * 60); const logged = loggedWeek(wk);
+  let rem = Math.max(0, owed - logged);
+  const free = {}; days.forEach(d => free[d] = sideWindows(d, d === T ? Math.floor(min / 15) * 15 : null));
+  const alloc = {}; let progress = true;
+  while (rem > 0 && progress) {
+    progress = false;
+    for (const d of days) { if (rem <= 0) break; const cap = capOf(free[d]) - (alloc[d] || 0); if (cap >= 15) { const c = Math.min(30, cap, rem); alloc[d] = (alloc[d] || 0) + c; rem -= c; progress = true; } }
+  }
+  const blocks = [];
+  for (const d of days) { let need = alloc[d] || 0; for (const w of free[d]) { if (need <= 0) break; const take = Math.min(need, w[1] - w[0]); blocks.push({ day: d, start: w[0], end: w[0] + take }); need -= take; } }
+  return { blocks, unplaced: rem, owed, logged };
+}
+function sideStatus() {
+  const owed = Math.round((+S.side.weekly || 0) * 60); if (!owed) return null;
+  const { T, min } = L(); const wk = weekStart(T); const logged = loggedWeek(wk); const rem = Math.max(0, owed - logged);
+  const all = weekDays(wk); const capAll = all.reduce((a, d) => a + capOf(sideWindows(d)), 0);
+  const capLeft = all.filter(d => d >= T).reduce((a, d) => a + capOf(sideWindows(d, d === T ? min : null)), 0);
+  const expected = capAll ? owed * (capAll - capLeft) / capAll : 0;
+  const p = planSide();
+  let level = 'good', msg;
+  if (!rem) msg = `side job is done for the week. ${fmtDur(logged)} logged.`;
+  else if (!capAll) { level = 'warn'; msg = 'you haven\'t told me when you\'re free for the side job yet.'; }
+  else if (rem > capLeft) { level = 'bad'; msg = `you're behind. ${fmtDur(rem)} left to do and only ${fmtDur(capLeft)} of open time this week. add hours somewhere or tell them now.`; }
+  else if (logged < expected - 30) { level = 'warn'; msg = `you're behind pace. you'd want about ${fmtDur(expected)} by now and you're at ${fmtDur(logged)}. ${p.blocks[0] ? `next block ${dayLabel(p.blocks[0].day)} ${fmtClock(p.blocks[0].start)}. catch up there.` : ''}`; }
+  else if (rem > capLeft * 0.8) { level = 'warn'; msg = `tight week. ${fmtDur(rem)} left and ${fmtDur(capLeft)} of open time. don't skip a block.`; }
+  else msg = `on track. ${fmtDur(logged)} of ${fmtDur(owed)} done.`;
+  return { level, msg, owed, logged, rem, capLeft };
+}
+function logSide(min, day) { S.side.logs.push({ day: day || L().T, min: Math.round(min), at: Date.now() }); }
+
+/* ---------------- free time & hard slots ---------------- */
+function stopMin() { const [h, m] = S.set.stop.split(':').map(Number); let v = h*60 + m; if (v < 240) v += 1440; return v; }
+function recapMin() { if (S.set.recap) { const [h, m] = S.set.recap.split(':').map(Number); let v = h*60+m; if (v < 240) v += 1440; return v; } return stopMin() - 45; }
+function personalWindows(k) {
+  const wd = fromKey(k).getDay(); const end = stopMin() - 15;
+  const own = (S.side.avail[wd] || []).map(w => w.slice());
+  if (own.length) return own;
+  return [[wd === 0 || wd === 6 ? 600 : 1080, end]];
+}
+function subtract(ws, busy) {
+  let out = ws.map(w => w.slice());
+  for (const [bs, be] of busy) {
+    const next = [];
+    for (const [s, e] of out) { if (be <= s || bs >= e) next.push([s, e]); else { if (bs > s) next.push([s, bs]); if (be < e) next.push([be, e]); } }
+    out = next;
+  }
+  return out;
+}
+function nextFree(est, fromDay) {
+  const { T } = L(); const side = planSide().blocks;
+  const start = fromDay || keyPlus(T, 1);
+  for (let i = 0; i < 2; i++) {
+    const d = keyPlus(start, i);
+    const busy = side.filter(b => b.day === d).map(b => [b.start, b.end])
+      .concat(S.tasks.filter(t => t.status === 'open' && t.slot && t.slot.day === d).map(t => [t.slot.min, t.slot.min + t.est]));
+    const gap = subtract(personalWindows(d), busy).find(([s, e]) => e - s >= est);
+    if (gap) return { day: d, min: gap[0] };
+  }
+  const w = personalWindows(start)[0];
+  return { day: start, min: w ? w[0] : 1080 };
+}
+
+/* ---------------- nudges that don't repeat ---------------- */
+const NZ = {
+  next: {
+    note: ['{t} is next. {m}.', 'next up: {t}. {m} on the clock.', '{t}. {m}. that\'s the whole ask.', 'one thing: {t}. about {m}.'],
+    question: ['got {m} for {t}?', 'want to knock out {t} now?', 'what if {t} was done {m} from now?', 'is now a good time for {t}?'],
+    challenge: ['bet you can finish {t} in under {m}.', '{t}. start before you think about it.', 'beat {m} on {t}. go.', 'start {t} in the next 60 seconds.'],
+    checkin: ['still here. {t} whenever you\'re ready.', 'quick check. ready for {t}?', '{t} is waiting. no rush. just a heads up.', 'how\'s your energy? {t} is {m}.']
+  },
+  slip: {
+    note: ['you said {e} and it\'s been {a}. this is slipping.', '{t} was {e}. it\'s at {a} now.', '{a} into a {e} job. this is drifting.', '{t} is {o} over. that\'s a slip.'],
+    question: ['it\'s been {a} on a {e} task. what\'s going on with it?', '{t} is at {a}. still the right thing to be doing?', 'you planned {e}. you\'re at {a}. is this worth the extra?'],
+    challenge: ['{a} on {t}. wrap it in 5 or cut it down.', '{t} is over by {o}. finish line in 5?', 'last push. close out {t} in the next 5 minutes.'],
+    checkin: ['{t} is running long. {a} so far.', 'checking in. {t} went past {e}.', 'heads up. {t} is at {a}.']
+  },
+  slot: {
+    note: ['{t} was set for {time}. it\'s {now}.', '{t} had a hard slot at {time}. it\'s {now} and it hasn\'t started.', 'it\'s {now}. {t} was supposed to start at {time}.'],
+    question: ['{t} was {time}. starting now?', 'it\'s past {time}. is {t} happening?'],
+    challenge: ['{t} was {time}. start it in the next 2 minutes.', 'it\'s {now}. {t}. go.'],
+    checkin: ['{t} had a {time} slot. still on?', 'checking on {t}. it was set for {time}.']
+  },
+  leave: {
+    note: ['to leave at {time} start {t} by {by}.', '{t} needs to start by {by} if you\'re out at {time}.'],
+    question: ['leaving at {time}. ready to start {t}? it needs to start by {by}.'],
+    challenge: ['{t} by {by}. then you\'re out the door at {time}.'],
+    checkin: ['leaving at {time}. {t} is next.']
+  },
+  sidejob: {
+    note: ['side job block now. {m} till {end}.', 'this is side job time. {m}.', 'side job block is open. {m}.'],
+    question: ['side job block till {end}. starting?', 'ready for {m} of side job?'],
+    challenge: ['side job. {m}. start the timer and go.', 'knock out {m} of side job before {end}.'],
+    checkin: ['side job is on the schedule right now.', 'checking in. side job block till {end}.']
+  }
+};
+const TYPE_LABEL = { note: 'note', question: 'question', challenge: 'tiny challenge', checkin: 'check-in' };
+function pickNudge(sit, ctx, vars) {
+  const cur = UI.nudge[sit];
+  if (cur && cur.ctx === ctx && Date.now() - cur.at < 15 * 60000) return Object.assign({}, cur, { text: fill(cur.tpl, vars) });
+  const nz = S.nz;
+  // last nudge wasn't acted on → count it as ignored
+  if (nz.pending && !nz.pending.acted && nz.pending.ctx !== ctx) {
+    nz.types[nz.pending.type][0]++; nz.ignoredRun++;
+  }
+  const types = Object.keys(NZ[sit]);
+  let weights = types.map(tp => { const [ign, act] = nz.types[tp] || [0, 0]; return (act + 1) / (act + ign + 2); });
+  let switched = false;
+  if (nz.ignoredRun >= 3 && nz.pending) {
+    const i = types.indexOf(nz.pending.type); if (i >= 0) weights[i] = 0.01;
+    if (Date.now() - nz.switchedAt > 6 * 3600e3) { switched = true; nz.switchedAt = Date.now(); }
+  }
+  let r = Math.random() * weights.reduce((a, b) => a + b, 0), type = types[0];
+  for (let i = 0; i < types.length; i++) { r -= weights[i]; if (r <= 0) { type = types[i]; break; } }
+  const list = NZ[sit][type]; const ids = list.map((_, i) => `${sit}.${type}.${i}`);
+  let pool = ids.filter(id => !nz.last.includes(id)); if (!pool.length) pool = ids.filter(id => id !== nz.last[nz.last.length - 1]);
+  const id = rand(pool); const tpl = list[ids.indexOf(id)];
+  nz.last = nz.last.concat(id).slice(-14);
+  nz.pending = { id, type, ctx, acted: false };
+  const n = { ctx, type, tpl, id, at: Date.now(), switched, text: fill(tpl, vars) };
+  UI.nudge[sit] = n; save();
+  return n;
+}
+function nudgeActed() {
+  const p = S.nz.pending; if (p && !p.acted) { p.acted = true; (S.nz.types[p.type] || (S.nz.types[p.type] = [0, 0]))[1]++; S.nz.ignoredRun = 0; save(); }
+}
+
+/* ---------------- delegation drafts ---------------- */
+const DR = {
+  ask: {
+    casual: { short: ['hey can you {w} {d}', 'can you {w} {d}?', 'hey could you {w} {d}', '{w} {d}? 🙏', 'hey when you get a sec can you {w} {d}', 'any chance you can {w} {d}'],
+              long: ['hey can you {w} {d}? would really help me out', 'hey could you {w} {d}. one less thing on my plate', 'hey when you get a minute can you {w} {d}? thank you', 'hey so can you {w} {d}? this week is a lot', 'hey would you mind {wing} {d}? it\'d help a ton'] },
+    sweet: { short: ['hey love can you {w} {d}? ❤️', 'babe could you {w} {d} 🥰', 'can you {w} {d}? love you'],
+             long: ['hey love can you {w} {d}? it would help me so much ❤️', 'babe could you {w} {d}? thank you thank you', 'hey you. any chance you could {w} {d}? you\'re the best'] },
+    direct: { short: ['need you to {w} {d} please', 'can you take care of this {d}: {w}', 'please {w} {d}'],
+              long: ['I need you to {w} {d}. can you own that one?', 'can you {w} {d}? I can\'t get to it this week', 'can you handle {wing} {d}? I\'m out of room on my list'] }
+  },
+  nudge: {
+    casual: { short: ['hey just a reminder to {w} 🙂', 'did you get a chance to {w} yet', 'don\'t forget to {w} {d}', 'still good to {w} {d}?', 'quick reminder to {w} {d}'],
+              long: ['hey just a reminder to {w} {d}. thanks for grabbing it', 'hey did you get a chance to {w} yet? no stress just checking', 'heads up {wing} is {dd}. you still good for it?'] },
+    sweet: { short: ['hey love don\'t forget to {w} ❤️', 'little reminder to {w} {d} 😘'],
+             long: ['hey love just a reminder to {w} {d}. thank you for doing it ❤️', 'babe did {wing} happen yet? no pressure just checking'] },
+    direct: { short: ['reminder: {w} {d}', 'need you to {w} {d}. still on?'],
+              long: ['reminder that I need you to {w} {d}. let me know if it\'s not happening', 'checking on {wing}. it needs to happen {d}'] }
+  },
+  overdue: {
+    casual: { short: ['hey {wing} still needs doing. can you get to it today?', 'any chance you can {w} today', 'hey did {wing} happen? still needs doing'],
+              long: ['hey {wing} still hasn\'t happened. can you get to it today?', 'hey I think {wing} slipped. can you do it today or tomorrow?'] },
+    sweet: { short: ['hey love can you {w} today? ❤️'], long: ['hey love I think {wing} slipped. can you do it today? thank you ❤️'] },
+    direct: { short: ['{wing} is overdue. need it done today', 'can you {w} today please'],
+              long: ['{wing} was due {dd}. I need it done today. can you do it?', 'this one\'s overdue: {w}. can you do it today or tell me if you can\'t'] }
+  }
+};
+function gerund(w) {
+  const words = w.split(' '); let v = words[0].toLowerCase();
+  if (/ie$/.test(v)) v = v.slice(0, -2) + 'ying';
+  else if (/[^aeiou]e$/.test(v) && v !== 'be') v = v.slice(0, -1) + 'ing';
+  else if (/^(get|put|cut|set|run|stop|shop|drop|plan|sit|chop|mop|swap|hit)$/.test(v)) v = v + v.slice(-1) + 'ing';
+  else v += 'ing';
+  return [v].concat(words.slice(1)).join(' ');
+}
+function dueWords(due) {
+  if (!due) return { d: 'when you get a chance', dd: 'coming up' };
+  const lab = dayLabel(due);
+  if (lab === 'today') return { d: 'today', dd: 'today' };
+  if (lab === 'tomorrow') return { d: 'by tomorrow', dd: 'tomorrow' };
+  if (lab === 'yesterday') return { d: 'today', dd: 'yesterday' };
+  return { d: `by ${lab}`, dd: lab };
+}
+function draftText(w, kind, tone, len, avoid = []) {
+  const list = (DR[kind][tone] || DR[kind].casual)[len] || DR[kind].casual.short;
+  const ids = list.map((_, i) => `${kind}.${tone}.${len}.${i}`);
+  let pool = ids.filter(id => !avoid.includes(id) && !(S.lastMsg.drafts || []).includes(id));
+  if (!pool.length) pool = ids.filter(id => id !== avoid[avoid.length - 1]);
+  if (!pool.length) pool = ids;
+  const id = rand(pool);
+  S.lastMsg.drafts = (S.lastMsg.drafts || []).concat(id).slice(-6);
+  const dw = dueWords(w.due);
+  let text = fill(list[ids.indexOf(id)], { w: w.what, wing: gerund(w.what), d: dw.d, dd: dw.dd });
+  return { id, text: text.replace(/\s+/g, ' ').replace(/ \?/g, '?').trim() };
+}
+function defaultFollow(due) {
+  const { T, ms } = L();
+  if (!due) return msAt(keyPlus(T, 2), 18 * 60);
+  let t = msAt(keyPlus(due, -1), 18 * 60);
+  if (t <= ms + 30 * 60000) t = Math.min(msAt(due, 12 * 60), ms + 2 * 3600e3);
+  if (t <= ms) t = ms + 2 * 3600e3;
+  return t;
+}
+function smsHref(phone, body) { return `sms:${(phone || '').replace(/[^\d+]/g, '')}&body=${encodeURIComponent(body)}`; }
+function phoneFor(person) { return (S.people[person] || {}).phone || ''; }
+
+/* ---------------- input handling ---------------- */
+function handleInput(text) {
+  text = text.trim(); if (!text) return;
+  const notes = []; const made = []; let deleg = null;
+  const low = text.toLowerCase();
+  // side job setup in one sentence
+  if (/side (job|gig|hustle|work)/.test(low) && /(owe|hours a week|per week|a week|free|available|\d\s*(-|to)\s*\d)/.test(low)) {
+    const r = parseSide(text);
+    if (r.weekly != null) { S.side.weekly = r.weekly; notes.push(`got it. you owe the side job ${r.weekly} hours a week.`); }
+    if (r.found) { S.side.avail = r.avail; notes.push(`saved your open times: ${availSummary()}.`); }
+    if (r.weekly == null && !r.found) notes.push('I couldn\'t pull hours out of that. try "side job 10 hours a week. weekdays 7-9pm. saturday 10-2".');
+    save(); UI.notes = notes; setTab('side'); return;
+  }
+  const items = splitItems(text);
+  for (const it of items) {
+    const s = it.toLowerCase(); let m;
+    if (/\b(slammed|crazy|busy|insane|packed|nuts|brutal|heavy|swamped|rough|a lot)\b/.test(s) && /\bweek\b/.test(s) && !/\bnot\b/.test(s)) {
+      const wk = weekStart(/next week/.test(s) ? keyPlus(L().T, 7) : L().T); S.side.slammed[wk] = true;
+      notes.push(vary('slam', ['ok. slammed week. I moved side job hours toward the weekend and trimmed what counts as "today".', 'heard. lighter weeknights then. side job leans on the weekend this week and only real must-dos stay on today.', 'got it. weeknights get max 45 min of side job and the rest shifts later in the week.']));
+      continue;
+    }
+    if (/\bweek\b.*\b(light|chill|calm|easy|normal|better|slow)\b/.test(s) || /\bnot (that )?(slammed|busy)\b/.test(s)) {
+      delete S.side.slammed[weekStart(L().T)]; notes.push('ok. normal week. side job blocks spread back out.'); continue;
+    }
+    if ((m = s.match(/\b(today|tomorrow|tonight|sun|mon|tue|wed|thu|fri|sat)\w*\b.*\b(slammed|swamped|packed|busy|booked|crazy|no time|out)\b/))) {
+      const { due } = parseDue(m[1] === 'tonight' ? 'today' : m[1]);
+      if (due) { S.side.dayOff[due] = true; notes.push(`ok. no side job on ${dayLabel(due)}. those hours moved to other days.`); continue; }
+    }
+    if ((m = s.match(new RegExp('\\b(leave|leaving|out the door|head out|heading out|be out|gotta go|have to go|need to go|be gone|on the road)\\b.*?\\b(?:by|at|around)\\s+' + TIME_RE)))) {
+      const v = parseClock(m[2].replace(/\./g, ''));
+      if (v != null) { S.leave = { day: L().T, min: v }; notes.push(`leaving at ${fmtClock(v)}. I worked backward. check Plan for start times.`); continue; }
+    }
+    if ((m = s.match(new RegExp('\\b(stop|stopping|quit|bed|sleep|lights out|done for the (day|night))\\b(?:\\s+time)?\\s*(?:is|at|by|around)?\\s*' + TIME_RE + '\\s*$')))) {
+      const v = parseClock(m[3].replace(/\./g, ''), 'night');
+      if (v != null) { const h = Math.floor(v / 60) % 24; S.set.stop = `${pad(h)}:${pad(v % 60)}`; notes.push(`stop time is ${fmtClock(v)}.`); continue; }
+    }
+    const d = parseDelegation(it);
+    if (d) {
+      const w = { id: uid(), person: d.person, what: d.what, due: d.due, followAt: defaultFollow(d.due), status: 'open', created: Date.now(), sentAt: null, nudges: [], used: [], seenFollow: 0 };
+      S.waiting.push(w); deleg = w;
+      notes.push(`saved to waiting on: ${d.person} · ${d.what}${d.due ? ' · ' + dayLabel(d.due) : ''}.`);
+      continue;
+    }
+    made.push(addTask(it));
+  }
+  save();
+  UI.notes = notes; UI.quick = null; UI.dump = null;
+  if (made.length === 1 && !deleg) UI.quick = made[0].id;
+  else if (made.length > 1) UI.dump = made.map(t => t.id);
+  render();
+  if (deleg) openComposer(deleg.id, 'ask', true);
+}
+
+/* ---------------- timer & accountability ---------------- */
+function startTask(id) {
+  const t = S.tasks.find(x => x.id === id); if (!t) return;
+  const { min } = L();
+  if (min >= stopMin() && !UI.pastStopOk) {
+    openSheet(`<h3>It's past your stop time.</h3><p>${esc(t.title)} can wait until tomorrow. Starting it now is borrowing from tomorrow's sleep.</p>
+      <div class="stack"><button class="btn pri wide" data-act="close">Leave it for tomorrow</button>
+      <button class="btn wide" data-act="startAnyway" data-id="${t.id}">It really can't wait</button></div>`);
+    return;
+  }
+  if (S.active) finishActive('switch');
+  S.active = { id: t.id, start: Date.now(), est: t.est, est0: t.est, checked: false };
+  t.status = 'open'; UI.quick = null; UI.dump = null; UI.stuck = null; nudgeActed();
+  save(); scheduleLocalAlert(); setTab('now');
+}
+function elapsedMin() { return S.active ? (Date.now() - S.active.start) / 60000 : 0; }
+function activeTask() { return S.active && S.tasks.find(t => t.id === S.active.id); }
+function finishActive(how) {
+  const t = activeTask(); const a = elapsedMin(); const act = S.active; S.active = null;
+  if (!t) { save(); return; }
+  if (t.kind === 'side') { if (a >= 1) logSide(a); }
+  if (how === 'done') {
+    t.status = 'done'; t.doneAt = Date.now(); t.doneDay = L().T; t.actual = Math.round(a);
+    if (t.kind === 'side') { t.title = 'Side job'; }
+    else learn(t, a);
+    const e = act.est0, diff = Math.round(e - a), A = fmtDur(Math.max(1, a)), E = fmtDur(e), name = shortName(t.title);
+    let msg;
+    if (t.kind === 'side') msg = vary('doneSide', ['logged {a} of side job.', 'side job: {a} down.', '{a} of side job in the books.'], { a: A });
+    else if (diff >= 2) msg = vary('doneFast', ['{t} done in {a}. faster than you guessed.', '{t} done in {a}. {d} under your guess.', '{t}: {a}. you beat {e}.', 'done. {t} took {a} and you planned {e}.'], { t: name, a: A, e: E, d: fmtDur(diff) });
+    else if (diff <= -3) msg = vary('doneSlow', ['{t} done in {a}. {d} longer than guessed. next guess will be closer.', '{t} finished. {a} vs {e} guessed. noted.', '{t} done. took {a}. I\'ll guess higher next time.'], { t: name, a: A, e: E, d: fmtDur(-diff) });
+    else msg = vary('doneOn', ['{t} done in {a}. right on your guess.', '{t} done. {a}. basically spot on.', '{t}: {a}. exactly what you planned.'], { t: name, a: A });
+    toast(msg); UI.lastDone = msg;
+  } else if (how === 'missed') {
+    t.status = 'missed';
+    toast(vary('missed', ['ok. {t} didn\'t happen. it\'s on tonight\'s list.', '{t} didn\'t happen. that\'s noted. it gets a slot tonight.', 'noted plainly: {t} didn\'t happen. it\'s not going anywhere.'], { t: shortName(t.title) }));
+  } else if (how === 'move') {
+    t.status = 'open'; const sl = nextFree(t.est); t.slot = sl; t.roll = (t.roll || 0) + 1;
+    toast(`${shortName(t.title)} moved to ${dayLabel(sl.day)} ${fmtClock(sl.min)}.`);
+  } else if (how === 'switch') { t.status = 'open'; }
+  if (t.kind !== 'side' && t.status === 'open' && how !== 'move' && a >= 1 && how !== 'switch') t.status = 'open';
+  save();
+}
+let alertTimer = null;
+function scheduleLocalAlert() {
+  clearTimeout(alertTimer); if (!S.active) return;
+  const ms = S.active.start + S.active.est * 60000 - Date.now();
+  if (ms > 0 && ms < 6 * 3600e3) alertTimer = setTimeout(() => { notify('time\'s up', `${activeTask()?.title || 'your task'}: done, still working, or didn't happen?`); render(); }, ms);
+}
+async function notify(title, body) {
+  try {
+    if (!('Notification' in window) || Notification.permission !== 'granted') return;
+    const reg = navigator.serviceWorker && await navigator.serviceWorker.getRegistration();
+    if (reg) reg.showNotification(title, { body, icon: 'icon-192.png', tag: 'nt' }); else new Notification(title, { body });
+  } catch (e) {}
+}
+
+/* ---------------- recap ---------------- */
+function recapData() {
+  const { T } = L();
+  const done = S.tasks.filter(t => t.status === 'done' && t.doneDay === T);
+  const tri = triage();
+  const notDone = tri.today.map(x => x.t).filter(t => t.status !== 'done');
+  return { done, notDone, side: sideStatus() };
+}
+function lockRecap(decisions) {
+  const { T } = L(); const { notDone } = recapData(); const moved = [];
+  for (const t of notDone) {
+    const dec = decisions[t.id] || 'keep';
+    if (dec === 'drop') { t.status = 'dropped'; continue; }
+    if (dec === 'handoff') { t.status = 'dropped'; continue; }
+    t.status = 'open'; t.pin = null; t.roll = (t.roll || 0) + 1; t.slot = null;
+    t.slot = nextFree(t.est, keyPlus(T, 1)); moved.push(t);
+  }
+  S.recapDone[T] = true; save();
+  return moved;
+}
+function autoRecapMissedDays() {
+  const { T } = L();
+  if (S.lastDay && S.lastDay !== T && !S.recapDone[S.lastDay]) {
+    const moved = [];
+    for (const t of S.tasks) {
+      if (t.status !== 'open' && t.status !== 'missed') continue;
+      const stale = t.status === 'missed' || (t.slot && t.slot.day < T) || (t.due && t.due < T) || t.pin === 'today';
+      if (!stale) continue;
+      t.status = 'open'; t.pin = null; t.roll = (t.roll || 0) + 1; t.slot = null; t.slot = nextFree(t.est, T); moved.push(t);
+    }
+    S.recapDone[S.lastDay] = true;
+    if (moved.length) UI.notes = [`last night's recap didn't happen, so I did it. ${moved.length} thing${moved.length > 1 ? 's' : ''} got hard slots: ${moved.map(t => `${shortName(t.title)} ${dayLabel(t.slot.day)} ${fmtClock(t.slot.min)}`).join(', ')}.`];
+  }
+  if (S.leave && S.leave.day !== T) S.leave = null;
+  S.lastDay = T; save();
+}
+
+/* ---------------- leave-by plan ---------------- */
+function leavePlan() {
+  if (!S.leave) return null;
+  const { T, min } = L(); if (S.leave.day !== T) return null;
+  const leaveAt = S.leave.min, buffer = 10;
+  const items = triage().today.map(x => x.t).filter(t => !(t.slot && t.slot.day === T && t.slot.min >= leaveAt));
+  const avail = leaveAt - buffer - Math.max(min, 0);
+  const fit = [], wait = []; let used = 0;
+  for (const t of items) { if (used + t.est <= avail) { fit.push(t); used += t.est; } else wait.push(t); }
+  let end = leaveAt - buffer; const plan = [];
+  for (let i = fit.length - 1; i >= 0; i--) { const s = end - fit[i].est; plan.unshift({ t: fit[i], start: s }); end = s; }
+  return { leaveAt, plan, wait, slack: avail - used, late: avail < 0 };
+}
+
+/* ---------------- UI plumbing ---------------- */
+function setTab(t) { UI.tab = t; try { localStorage.setItem(KEY + '.tab', t); } catch (e) {} render(); window.scrollTo(0, 0); }
+let toastT;
+function toast(msg) { const el = $('#toast'); el.textContent = msg; el.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('show'), 4200); }
+function openSheet(html) { $('#sheet').innerHTML = html; $('#sheetbg').classList.add('show'); }
+function closeSheet() { $('#sheetbg').classList.remove('show'); UI.comp = null; UI.sheetKind = null; }
+function showFull(html) { $('#full').innerHTML = html; $('#full').classList.add('show'); }
+function hideFull() { $('#full').classList.remove('show'); }
+
+function availSummary() {
+  const parts = [];
+  [1,2,3,4,5,6,0].forEach(d => { const ws = S.side.avail[d]; if (ws && ws.length) parts.push(`${DSHORT[d]} ${ws.map(w => `${fmtClock(w[0])}–${fmtClock(w[1])}`).join(', ')}`); });
+  return parts.join(' · ') || 'none yet';
+}
+
+function taskRow(t, why, extra = '') {
+  const { T } = L();
+  const pills = [];
+  if (t.status === 'missed') pills.push('<span class="pill bad">didn\'t happen</span>');
+  if (t.slot) pills.push(`<span class="pill ${t.slot.day <= T ? 'warn' : ''}">${t.slot.day === T ? '' : dayLabel(t.slot.day) + ' '}${fmtClock(t.slot.min)}</span>`);
+  if (t.roll >= 2) pills.push(`<span class="pill warn">rolled ${t.roll}×</span>`);
+  return `<li><div class="grow"><div class="t">${esc(t.title)}</div>
+    <div class="small muted">${fmtDur(t.est)}${why ? ' · ' + esc(why) : ''}</div>${pills.length ? `<div style="margin-top:4px">${pills.join('')}</div>` : ''}${extra}</div>
+    <button class="btn sm pri" data-act="start" data-id="${t.id}">Start</button>
+    <button class="btn sm" data-act="taskMenu" data-id="${t.id}" aria-label="More">···</button></li>`;
+}
+
+function render() {
+  const { min } = L();
+  $('#clock').textContent = `${new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' })} · ${fmtClock(min)}`;
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === UI.tab));
+  const waitDue = S.waiting.some(w => w.status === 'open' && w.followAt <= Date.now());
+  const navW = $('nav [data-tab="wait"]'); navW.querySelector('.dot')?.remove(); if (waitDue) navW.insertAdjacentHTML('beforeend', '<span class="dot"></span>');
+  const navR = $('nav [data-tab="recap"]'); navR.querySelector('.dot')?.remove(); if (min >= recapMin() && !S.recapDone[L().T]) navR.insertAdjacentHTML('beforeend', '<span class="dot"></span>');
+  const v = $('#view');
+  const fn = { now: viewNow, plan: viewPlan, wait: viewWait, side: viewSide, recap: viewRecap }[UI.tab] || viewNow;
+  v.innerHTML = fn();
+  // put back anything half-typed
+  for (const id of ['inp', 'sideInp']) { const el = $('#' + id); const d = getDraft(id); if (el && d && !el.value) el.value = d; }
+  checkStop();
+}
+
+/* ---------------- views ---------------- */
+function viewNow() {
+  const { T, min } = L(); let h = '';
+  if (!S.onboarded) {
+    h += `<div class="card"><h3>Hi. No setup needed.</h3><p class="muted">Type or say anything. One thing (“I need to do the dishes”) or everything at once, messy. I sort it.</p>
+      <label class="small muted">When do you want to stop for the night?</label>
+      <div class="row" style="margin-top:6px"><input type="time" id="obStop" value="${S.set.stop}" style="flex:1"><button class="btn pri" data-act="obDone">Got it</button></div></div>`;
+  }
+  for (const n of UI.notes) h += `<div class="note">${esc(n)}</div>`;
+  // stop / recap banners
+  if (min >= stopMin()) h += `<div class="note bad"><b>It's past your stop time.</b> Anything left can wait. It'll get a slot tomorrow.</div>`;
+  else if (min >= recapMin() && !S.recapDone[T]) h += `<div class="note warn">Evening recap is ready. <a href="#" data-act="tab" data-tab="recap">Do it now</a> — takes a minute.</div>`;
+  // follow-ups due
+  for (const w of S.waiting.filter(w => w.status === 'open' && w.followAt <= Date.now()).slice(0, 2)) {
+    const over = w.due && w.due < T;
+    h += `<div class="card"><h2>${over ? 'Overdue' : 'Follow-up time'}</h2><div class="big">${over ? `${esc(w.person)} hasn't done “${esc(w.what)}” and it was due ${dayLabel(w.due)}.` : `Time to nudge ${esc(w.person)} about “${esc(w.what)}”.`}</div>
+      <p class="muted small">A text is drafted. You just hit send.</p>
+      <div class="row split"><button class="btn pri" data-act="compose" data-id="${w.id}" data-kind="${over ? 'overdue' : 'nudge'}">See the text</button><button class="btn" data-act="wDone" data-id="${w.id}">They did it</button></div></div>`;
+  }
+  // active timer
+  const t = activeTask();
+  if (t) {
+    const a = elapsedMin(), e = S.active.est, e0 = S.active.est0, left = e - a, over = left < 0;
+    const secs = Math.abs(Math.round(left * 60)); const mm = Math.floor(secs / 60), ss = secs % 60;
+    h += `<div class="card"><h2>${t.kind === 'side' ? 'Side job' : 'Committed'} · ${esc(t.title)} · ${fmtDur(e0)}</h2>
+      <div class="timer ${over ? 'over' : ''}" id="tmr">${over ? '+' : ''}${mm}:${pad(ss)}</div>
+      <div class="bar ${over ? 'warn' : ''}"><i id="tbar" style="width:${clamp(a / e * 100, 0, 100)}%"></i></div>
+      <div class="small muted" style="margin-top:6px" id="tsub">${over ? `over by ${fmtDur(-left)}` : `${fmtDur(left)} left · started ${fmtClock(min - a)}`}</div>`;
+    if (UI.stuck) h += `<div class="note"><b>Tiny first step:</b> ${esc(UI.stuck)}</div>`;
+    const slip = Math.max(e0 * 1.5, e0 + 5);
+    if (a >= slip && t.kind !== 'side') {
+      const lvl = a >= e0 * 2 ? 2 : 1;
+      const n = pickNudge('slip', `slip:${t.id}:${lvl}`, { t: shortName(t.title), e: fmtDur(e0), a: fmtDur(a), o: fmtDur(a - e0) });
+      h += `<div class="callout nudge ${n.type}"><div class="kind">${TYPE_LABEL[n.type]}</div>${n.switched ? '<div class="small muted">you\'ve been skipping these. trying something different.</div>' : ''}<b>${esc(n.text)}</b>
+        <div class="small" style="margin:6px 0">Pick a way forward:</div>
+        <div class="row"><button class="btn sm" data-act="shrink">Shrink it</button><button class="btn sm" data-act="skip">Skip it</button><button class="btn sm" data-act="moveActive">Move it</button></div></div>`;
+    }
+    h += `<div class="row split" style="margin-top:14px"><button class="btn pri" data-act="done">Done</button>${t.kind === 'side' ? '' : '<button class="btn" data-act="stuck">I\'m stuck</button>'}</div>
+      <div class="row split" style="margin-top:8px"><button class="btn sm" data-act="ext" data-m="5">+5 min</button><button class="btn sm" data-act="ext" data-m="10">+10 min</button><button class="btn sm" data-act="bail">Bail</button></div></div>`;
+    if (a >= e && !S.active.checked) setTimeout(checkIn, 50);
+  }
+  // input
+  h += `<div class="card"><div class="inputwrap"><textarea id="inp" placeholder="${t ? 'add something without stopping…' : esc(rand(['what\'s on your plate? one thing or everything.', 'i need to do the dishes…', 'dump it all here. messy is fine.', 'what are you avoiding right now?']))}" rows="3"></textarea>
+    <button class="mic" data-act="mic" id="micbtn" aria-label="Talk"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button></div>
+    <button class="btn pri wide" style="margin-top:10px" data-act="go">Go</button></div>`;
+  // quick task card
+  if (UI.quick && !t) {
+    const q = S.tasks.find(x => x.id === UI.quick);
+    if (q && q.status === 'open') h += `<div class="card"><h2>Ready</h2><div class="big">${esc(q.title)}</div>
+      <div class="row" style="margin:10px 0"><button class="btn sm" data-act="adj" data-id="${q.id}" data-m="-5">−5</button>
+      <div style="flex:1;text-align:center"><div class="timer" style="font-size:44px;margin:0">${q.est}:00</div><div class="small muted">${esc(q.estSrc)}</div></div>
+      <button class="btn sm" data-act="adj" data-id="${q.id}" data-m="5">+5</button></div>
+      <button class="btn pri wide" data-act="start" data-id="${q.id}">Start · ${fmtDur(q.est)}</button>
+      <div class="row split" style="margin-top:8px"><button class="btn sm" data-act="stuckPre" data-id="${q.id}">I can't start</button><button class="btn sm" data-act="dismissQuick">Not now. keep it on the list</button></div>
+      ${UI.stuckPre ? `<div class="note"><b>Tiny first step:</b> ${esc(UI.stuckPre)}<br><span class="small muted">Do just that. Then hit start.</span></div>` : ''}</div>`;
+  }
+  // brain dump summary
+  if (UI.dump && !t) {
+    const tri = triage(); const ids = new Set(UI.dump);
+    const c = k => tri[k].filter(x => ids.has(x.t.id)).length;
+    const first = tri.today[0];
+    h += `<div class="card"><h2>Sorted</h2><div class="big">Got ${UI.dump.length} things. ${c('today')} today, ${c('later')} can wait, ${c('drop')} could go.</div>
+      ${first ? `<p>Start with <b>${esc(first.t.title)}</b> (${fmtDur(first.t.est)}).</p>` : ''}
+      <div class="row split">${first ? `<button class="btn pri" data-act="start" data-id="${first.t.id}">Start it</button>` : ''}<button class="btn" data-act="tab" data-tab="plan">See the list</button></div></div>`;
+  }
+  if (!t && !UI.quick && !UI.dump) h += nextCard();
+  // today glance
+  const tri = triage(); tri.today = tri.today.filter(x => !t || x.t.id !== t.id);
+  if (tri.today.length && !UI.dump) {
+    h += `<div class="card"><h2>Today · ${fmtDur(tri.used)} of stuff</h2><ul class="list">${tri.today.slice(0, 5).map(x => taskRow(x.t, x.why)).join('')}</ul>
+      ${tri.today.length > 5 ? `<a href="#" data-act="tab" data-tab="plan" class="small">+${tri.today.length - 5} more</a>` : ''}</div>`;
+  }
+  if (UI.lastDone) h += `<div class="note good">${esc(UI.lastDone)}</div>`;
+  return h;
+}
+
+function nextCard() {
+  const { T, min } = L(); if (min >= stopMin()) return '';
+  // side job block right now?
+  const blk = planSide().blocks.find(b => b.day === T && b.start <= min + 5 && b.end > min);
+  if (blk) {
+    const n = pickNudge('sidejob', `side:${T}:${blk.start}`, { m: fmtDur(blk.end - Math.max(min, blk.start)), end: fmtClock(blk.end) });
+    return `<div class="card nudge ${n.type}"><div class="kind">${TYPE_LABEL[n.type]}</div><div class="big">${esc(n.text)}</div>
+      <div class="row split" style="margin-top:10px"><button class="btn pri" data-act="startSide" data-m="${blk.end - Math.max(min, blk.start)}">Start side job</button></div></div>`;
+  }
+  // leave-by plan
+  const lp = leavePlan();
+  if (lp && lp.plan.length && min < lp.leaveAt) {
+    const p = lp.plan[0];
+    const n = pickNudge('leave', `leave:${p.t.id}`, { t: shortName(p.t.title), by: fmtClock(p.start), time: fmtClock(lp.leaveAt) });
+    return `<div class="card nudge ${n.type}"><div class="kind">${TYPE_LABEL[n.type]}</div><div class="big">${esc(n.text)}</div>
+      ${min > p.start ? `<div class="note warn">That start time already passed. You're cutting into the buffer.</div>` : ''}
+      <div class="row split" style="margin-top:10px"><button class="btn pri" data-act="start" data-id="${p.t.id}">Start · ${fmtDur(p.t.est)}</button><button class="btn" data-act="stuckPre" data-id="${p.t.id}">I can't start</button></div>
+      ${UI.stuckPre ? `<div class="note"><b>Tiny first step:</b> ${esc(UI.stuckPre)}</div>` : ''}</div>`;
+  }
+  const tri = triage(); const x = tri.today[0]; if (!x) return '';
+  const t = x.t;
+  let sit = 'next', ctx = `next:${t.id}`, vars = { t: shortName(t.title), m: fmtDur(t.est) };
+  if (t.slot && t.slot.day === T && min > t.slot.min + 10) { sit = 'slot'; ctx = `slot:${t.id}`; vars = { t: shortName(t.title), time: fmtClock(t.slot.min), now: fmtClock(min) }; }
+  const n = pickNudge(sit, ctx, vars);
+  return `<div class="card nudge ${n.type}"><div class="kind">${TYPE_LABEL[n.type]}</div>${n.switched ? '<div class="small muted">you\'ve been passing on these. switching it up.</div>' : ''}<div class="big">${esc(n.text)}</div>
+    <div class="row split" style="margin-top:10px"><button class="btn pri" data-act="start" data-id="${t.id}">Start · ${fmtDur(t.est)}</button><button class="btn" data-act="stuckPre" data-id="${t.id}">I can't start</button></div>
+    <div class="row split" style="margin-top:8px"><button class="btn sm" data-act="taskMenu" data-id="${t.id}">Not this one</button></div>
+    ${UI.stuckPre && UI.stuckFor === t.id ? `<div class="note"><b>Tiny first step:</b> ${esc(UI.stuckPre)}<br><span class="small muted">Do only that. Then tap start.</span></div>` : ''}</div>`;
+}
+
+function viewPlan() {
+  const { T, min } = L(); const tri = triage(); let h = '';
+  for (const n of UI.notes) h += `<div class="note">${esc(n)}</div>`;
+  const room = Math.max(0, stopMin() - min);
+  let verdict;
+  if (min >= stopMin()) verdict = `<div class="note bad">It's past stop time. Nothing else has to happen tonight.</div>`;
+  else if (tri.used > tri.cap) verdict = `<div class="note warn">You have about ${fmtDur(tri.cap)} of real time before ${fmtClock(stopMin())}. Today's must-dos are ${fmtDur(tri.used)}. That doesn't fit. Do them in order and the rest gets a slot tomorrow.</div>`;
+  else verdict = `<div class="note good">About ${fmtDur(tri.cap)} of real time before ${fmtClock(stopMin())}. Today's list is ${fmtDur(tri.used)}. That fits.</div>`;
+  if (tri.slammed) verdict += `<div class="note">Slammed week. Only the real must-dos are on today.</div>`;
+  h += verdict;
+  const lp = leavePlan();
+  if (lp) {
+    h += `<div class="card"><h2>Leaving at ${fmtClock(lp.leaveAt)}</h2>`;
+    if (!lp.plan.length) h += `<p>${lp.late ? 'There\'s no time left before you leave. Just go.' : 'Nothing on the list has to happen before you leave.'}</p>`;
+    else h += `<ul class="list">${lp.plan.map(p => `<li><div class="grow"><div class="t">${esc(p.t.title)}</div><div class="small ${min > p.start ? '' : 'muted'}" style="${min > p.start ? 'color:var(--warn)' : ''}">start by ${fmtClock(p.start)} · ${fmtDur(p.t.est)}</div></div><button class="btn sm pri" data-act="start" data-id="${p.t.id}">Start</button></li>`).join('')}</ul>
+      <div class="small muted">10 min buffer before you walk out.</div>`;
+    if (lp.wait.length) h += `<div class="note warn">Won't fit before you leave: ${lp.wait.map(t => esc(shortName(t.title))).join(', ')}. ${lp.wait.length > 1 ? 'Those happen' : 'That happens'} after.</div>`;
+    h += `<button class="btn sm" data-act="clearLeave" style="margin-top:8px">Clear leave time</button></div>`;
+  }
+  h += `<div class="card"><h2>Has to happen today</h2>${tri.today.length ? `<ul class="list">${tri.today.map(x => taskRow(x.t, x.why + (x.fits ? '' : ' · won\'t fit tonight'))).join('')}</ul>` : '<p class="muted">Nothing has to happen today. That\'s real.</p>'}</div>`;
+  h += `<div class="card"><h2>Can wait</h2>${tri.later.length ? `<ul class="list">${tri.later.map(x => taskRow(x.t, x.why)).join('')}</ul>` : '<p class="muted">Nothing here.</p>'}</div>`;
+  if (tri.drop.length) h += `<div class="card"><h2>Could drop</h2><p class="small muted">Be honest. Would anything bad happen if these just didn't?</p><ul class="list">${tri.drop.map(x => `<li><div class="grow"><div class="t">${esc(x.t.title)}</div><div class="small muted">${esc(x.why)}</div></div><button class="btn sm bad" data-act="drop" data-id="${x.t.id}">Drop</button><button class="btn sm" data-act="pin" data-pin="later" data-id="${x.t.id}">Keep</button></li>`).join('')}</ul></div>`;
+  // today's schedule
+  const side = planSide().blocks.filter(b => b.day === T);
+  const slots = S.tasks.filter(t => t.status === 'open' && t.slot && t.slot.day === T);
+  if (side.length || slots.length) {
+    const ev = side.map(b => ({ s: b.start, label: `Side job until ${fmtClock(b.end)}` })).concat(slots.map(t => ({ s: t.slot.min, label: `${t.title} (hard slot)` }))).sort((a, b) => a.s - b.s);
+    h += `<div class="card"><h2>Today's schedule</h2><div class="blocks">${ev.map(e => `<div class="b"><span>${esc(e.label)}</span><span class="muted">${fmtClock(e.s)}</span></div>`).join('')}</div></div>`;
+  }
+  const done = S.tasks.filter(t => t.status === 'done' && t.doneDay === T);
+  if (done.length) h += `<details class="card"><summary>Done today (${done.length})</summary><ul class="list">${done.map(t => `<li><div class="grow">${esc(t.title)}</div><span class="muted small">${fmtDur(t.actual)}</span></li>`).join('')}</ul></details>`;
+  return h;
+}
+
+function viewWait() {
+  const { T } = L(); let h = '';
+  const open = S.waiting.filter(w => w.status === 'open').sort((a, b) => a.followAt - b.followAt);
+  h += `<div class="note small">To hand something off, type it on Now: “I need my husband to take the car in by Friday”.</div>`;
+  if (!open.length) h += `<div class="card"><p class="muted">You're not waiting on anyone right now.</p></div>`;
+  for (const w of open) {
+    const over = w.due && w.due < T; const follow = w.followAt <= Date.now();
+    h += `<div class="card"><div class="row" style="justify-content:space-between"><div class="big">${esc(w.person)}</div>${over ? '<span class="pill bad">overdue</span>' : follow ? '<span class="pill warn">nudge time</span>' : ''}</div>
+      <div>${esc(w.what)}</div>
+      <div class="small muted" style="margin:4px 0 10px">${w.due ? `due ${dayLabel(w.due)}` : 'no due date'} · ${w.sentAt ? `asked ${msLabel(w.sentAt)}` : 'not asked yet'} · I'll remind you ${msLabel(w.followAt)}</div>
+      ${over ? `<div class="note bad">This was due ${dayLabel(w.due)} and it hasn't happened. A fresh nudge is ready.</div>` : ''}
+      <div class="row split"><button class="btn ${follow || !w.sentAt ? 'pri' : ''}" data-act="compose" data-id="${w.id}" data-kind="${!w.sentAt ? 'ask' : over ? 'overdue' : 'nudge'}">${!w.sentAt ? 'Text to ask' : 'Nudge text'}</button><button class="btn" data-act="wDone" data-id="${w.id}">Done</button></div>
+      <div class="row" style="margin-top:8px"><button class="btn sm" data-act="wEdit" data-id="${w.id}">Change reminder</button><button class="btn sm" data-act="wIcs" data-id="${w.id}">Add reminder to phone</button><button class="btn sm" data-act="wDel" data-id="${w.id}">Remove</button></div></div>`;
+  }
+  const done = S.waiting.filter(w => w.status === 'done').slice(-5).reverse();
+  if (done.length) h += `<details class="card"><summary>Recently done</summary><ul class="list">${done.map(w => `<li><div class="grow">${esc(w.person)} · ${esc(w.what)}</div></li>`).join('')}</ul></details>`;
+  return h;
+}
+
+function viewSide() {
+  const { T, min } = L(); let h = '';
+  for (const n of UI.notes) h += `<div class="note">${esc(n)}</div>`;
+  const st = sideStatus(); const p = planSide();
+  if (!S.side.weekly || !Object.keys(S.side.avail).some(k => S.side.avail[k].length)) {
+    h += `<div class="card"><h3>Tell me about the side job</h3><p class="muted small">One sentence. Example: “side job 10 hours a week. weekdays 7-9pm, saturday 10-2.” I only use what you tell me.</p>
+      <div class="inputwrap"><textarea id="sideInp" rows="3" placeholder="side job 10 hours a week. weekdays 7-9pm, saturday 10-2"></textarea>
+      <button class="mic" data-act="mic" data-target="sideInp" aria-label="Talk"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button></div>
+      <button class="btn pri wide" style="margin-top:10px" data-act="sideSave">Save</button></div>`;
+  }
+  if (st) {
+    const pct = clamp(st.logged / st.owed * 100, 0, 100);
+    h += `<div class="card"><h2>This week</h2><div class="big">${fmtDur(st.logged)} of ${fmtDur(st.owed)}</div>
+      <div class="bar ${st.level !== 'good' ? 'warn' : ''}" style="margin:10px 0"><i style="width:${pct}%"></i></div>
+      <div class="note ${st.level === 'good' ? 'good' : st.level}">${esc(st.msg)}</div>
+      <div class="row split"><button class="btn pri" data-act="startSide" data-m="60">Start side job timer</button><button class="btn" data-act="logSide">Log time</button></div></div>`;
+    const by = {}; p.blocks.forEach(b => (by[b.day] = by[b.day] || []).push(b));
+    h += `<div class="card"><h2>Blocks for the rest of the week</h2>${p.blocks.length ? Object.keys(by).map(d => `<div style="margin-top:8px"><b>${dayLabel(d)}</b>${by[d].map(b => `<div class="blocks"><div class="b"><span>${fmtClock(b.start)}–${fmtClock(b.end)}</span><span><button class="btn sm" data-act="blockDone" data-day="${d}" data-m="${b.end - b.start}">Did it</button></span></div></div>`).join('')}</div>`).join('') : '<p class="muted">No blocks left. ' + (st.rem ? 'There\'s no open time left this week.' : 'You\'re covered.') + '</p>'}
+      ${p.unplaced ? `<div class="note bad">${fmtDur(p.unplaced)} doesn't fit anywhere in the time you gave me.</div>` : ''}</div>`;
+  }
+  const wk = weekStart(T);
+  h += `<div class="card"><h2>This week's load</h2><div class="row split"><button class="btn ${S.side.slammed[wk] ? 'pri' : ''}" data-act="slam" data-v="1">Slammed</button><button class="btn ${!S.side.slammed[wk] ? 'pri' : ''}" data-act="slam" data-v="0">Normal</button></div>
+    <p class="small muted">Slammed = weeknights get at most 45 min of side job and the rest moves to the weekend. You can also just type “this week is slammed” or “thursday is packed” on Now.</p>
+    ${Object.keys(S.side.dayOff).filter(d => d >= T).length ? `<div class="small">Days off from side job: ${Object.keys(S.side.dayOff).filter(d => d >= T).map(d => `${dayLabel(d)} <a href="#" data-act="undayoff" data-day="${d}">undo</a>`).join(' · ')}</div>` : ''}</div>`;
+  if (S.side.weekly) {
+    h += `<details class="card"><summary>Hours & open times</summary><div class="stack" style="margin-top:10px">
+      <label class="small muted">Hours owed per week</label><input type="number" inputmode="decimal" id="sideWeekly" value="${S.side.weekly}" min="0" step="0.5">
+      <div class="small">Open times: ${esc(availSummary())}</div>
+      <textarea id="sideInp" rows="2" placeholder="replace open times, e.g. weekdays 7-9pm, sunday 1-4"></textarea>
+      <button class="btn pri wide" data-act="sideSave">Save</button></div></details>`;
+  }
+  const logs = S.side.logs.filter(l => weekDays(wk).includes(l.day));
+  if (logs.length) h += `<details class="card"><summary>Logged this week</summary><ul class="list">${logs.map((l, i) => `<li><div class="grow">${dayLabel(l.day)}</div><span>${fmtDur(l.min)}</span></li>`).join('')}</ul></details>`;
+  return h;
+}
+
+function viewRecap() {
+  const { T, min } = L(); const r = recapData(); let h = '';
+  const title = vary('recapTitle', ['Here\'s today.', 'Today, plainly.', 'End of day.', 'How today went.']);
+  h += `<div class="card"><h3>${title}</h3>${min < recapMin() ? `<p class="small muted">Recap is meant for ${fmtClock(recapMin())}, but you can look any time.</p>` : ''}</div>`;
+  h += `<div class="card"><h2>Finished (${r.done.length})</h2>${r.done.length ? `<ul class="list">${r.done.map(t => `<li><div class="grow">${esc(t.title)}</div><span class="small muted">${fmtDur(t.actual)} ${t.actual < t.est0 ? '· under guess' : t.actual > t.est0 + 2 ? '· over guess' : ''}</span></li>`).join('')}</ul>` : '<p class="muted">Nothing finished today. That\'s the honest count.</p>'}</div>`;
+  if (S.recapDone[T]) {
+    const moved = S.tasks.filter(t => t.status === 'open' && t.slot && t.slot.day > T);
+    h += `<div class="card"><h2>Locked in</h2>${moved.length ? `<ul class="list">${moved.map(t => `<li><div class="grow">${esc(t.title)}</div><span class="pill warn">${dayLabel(t.slot.day)} ${fmtClock(t.slot.min)}</span></li>`).join('')}</ul>` : '<p class="muted">Nothing carried over.</p>'}</div>`;
+  } else {
+    h += `<div class="card"><h2>Didn't get to (${r.notDone.length})</h2>`;
+    if (!r.notDone.length) h += '<p class="muted">Nothing left over.</p>';
+    else {
+      h += `<p class="small muted">Each one gets a hard slot. It doesn't disappear.</p><ul class="list">`;
+      for (const t of r.notDone) {
+        const sl = nextFree(t.est, keyPlus(T, 1));
+        h += `<li><div class="grow"><div class="t">${esc(t.title)}</div><div class="small">→ ${dayLabel(sl.day)} ${fmtClock(sl.min)} · ${fmtDur(t.est)}</div>`;
+        if ((t.roll || 0) >= 2) h += `<div class="note warn small">This has rolled over ${t.roll} times. Is it really worth doing?</div>
+          <div class="chips" data-dec="${t.id}"><button class="chip on" data-act="dec" data-id="${t.id}" data-v="keep">Keep it</button><button class="chip" data-act="dec" data-id="${t.id}" data-v="drop">Drop it</button><button class="chip" data-act="dec" data-id="${t.id}" data-v="handoff">Hand it off</button></div>`;
+        h += `</div></li>`;
+      }
+      h += `</ul>`;
+    }
+    h += `<button class="btn pri wide" style="margin-top:10px" data-act="lockRecap">Lock it in</button></div>`;
+  }
+  const st = r.side; if (st) h += `<div class="card"><h2>Side job</h2><div class="big">${fmtDur(st.logged)} of ${fmtDur(st.owed)} this week</div><div class="note ${st.level === 'good' ? 'good' : st.level}">${esc(st.msg)}</div></div>`;
+  const waits = S.waiting.filter(w => w.status === 'open');
+  if (waits.length) h += `<div class="card"><h2>Waiting on</h2><ul class="list">${waits.map(w => `<li><div class="grow">${esc(w.person)} · ${esc(w.what)}</div><span class="small ${w.due && w.due < T ? '' : 'muted'}">${w.due ? (w.due < T ? 'overdue' : 'due ' + dayLabel(w.due)) : ''}</span></li>`).join('')}</ul></div>`;
+  if (S.set.share) h += `<a class="btn wide" href="${smsHref(S.set.sharePhone, recapText())}" data-act="sharedRecap">Send recap to ${esc(S.set.shareName || 'someone')}</a>`;
+  return h;
+}
+function recapText() {
+  const { T } = L(); const r = recapData(); const st = r.side;
+  const moved = S.tasks.filter(t => t.status === 'open' && t.slot && t.slot.day > T);
+  let s = `today: ${r.done.length ? 'got done ' + r.done.map(t => shortName(t.title)).join(', ') : 'nothing finished'}.`;
+  const left = S.recapDone[T] ? moved : r.notDone;
+  if (left.length) s += ` didn't get to ${left.map(t => shortName(t.title)).join(', ')}.`;
+  if (S.recapDone[T] && moved.length) s += ` moved to ${moved.map(t => `${dayLabel(t.slot.day)} ${fmtClock(t.slot.min)}`)[0]}${moved.length > 1 ? ' and after' : ''}.`;
+  if (st) s += ` side job ${fmtDur(st.logged)} of ${fmtDur(st.owed)} this week.`;
+  return s;
+}
+
+/* ---------------- sheets ---------------- */
+function checkIn() {
+  if (!S.active || S.active.checked || UI.sheetKind) return;
+  const t = activeTask(); if (!t) return;
+  S.active.checked = true; save(); UI.sheetKind = 'checkin';
+  const q = vary('checkin', ['{t}: time\'s up. how did it go?', '{m} is up on {t}. where are you at?', 'that was {m}. is {t} done?', 'timer\'s done. {t}?'], { t: shortName(t.title), m: fmtDur(S.active.est) });
+  openSheet(`<h3>${esc(q)}</h3><div class="stack">
+    <button class="btn pri wide" data-act="done">Done</button>
+    <div class="row split"><button class="btn" data-act="ext" data-m="5">Still working +5</button><button class="btn" data-act="ext" data-m="10">+10</button><button class="btn" data-act="ext" data-m="15">+15</button></div>
+    <button class="btn bad wide" data-act="missed">Didn't happen</button></div>`);
+}
+function openComposer(wid, kind, fresh) {
+  const w = S.waiting.find(x => x.id === wid); if (!w) return;
+  UI.comp = UI.comp && UI.comp.wid === wid && UI.comp.kind === kind ? UI.comp : { wid, kind, tone: 'casual', len: 'short' };
+  const d = draftText(w, kind, UI.comp.tone, UI.comp.len, w.used || []);
+  UI.comp.text = d.text; UI.comp.id = d.id; UI.sheetKind = 'comp';
+  renderComposer(fresh);
+}
+function renderComposer(fresh) {
+  const c = UI.comp; const w = S.waiting.find(x => x.id === c.wid); if (!w) return;
+  const phone = phoneFor(w.person);
+  const fl = new Date(w.followAt); const flv = `${fl.getFullYear()}-${pad(fl.getMonth()+1)}-${pad(fl.getDate())}T${pad(fl.getHours())}:${pad(fl.getMinutes())}`;
+  openSheet(`<h3>${c.kind === 'ask' ? `Text ${esc(w.person)}` : c.kind === 'overdue' ? `Overdue nudge for ${esc(w.person)}` : `Nudge ${esc(w.person)}`}</h3>
+    <textarea id="compText" rows="3">${esc(c.text)}</textarea>
+    <div class="chips" style="margin:10px 0">${['casual','sweet','direct'].map(t => `<button class="chip ${c.tone === t ? 'on' : ''}" data-act="tone" data-v="${t}">${t}</button>`).join('')}
+      <span style="width:8px"></span>${['short','long'].map(t => `<button class="chip ${c.len === t ? 'on' : ''}" data-act="len" data-v="${t}">${t === 'long' ? 'longer' : 'short'}</button>`).join('')}
+      <button class="chip" data-act="reword">↻ different wording</button></div>
+    <label class="small muted">${esc(w.person)}'s number (saved on this phone only, optional)</label>
+    <input type="tel" id="compPhone" value="${esc(phone)}" placeholder="leave blank to pick in Messages" style="margin:4px 0 10px">
+    <a class="btn pri wide" id="smsLink" href="${smsHref(phone, c.text)}" data-act="sent">Open in Messages</a>
+    <p class="small muted" style="text-align:center">Nothing sends until you hit send in Messages.</p>
+    <div class="sep"></div>
+    <label class="small muted">Remind me to follow up</label>
+    <input type="datetime-local" id="compFollow" value="${flv}" style="margin:4px 0 8px">
+    <div class="row split"><button class="btn sm" data-act="saveFollow">Save reminder time</button><button class="btn sm" data-act="wIcs" data-id="${w.id}">Add to phone calendar</button></div>
+    ${fresh ? `<p class="small muted">Default: ${w.due ? 'the day before it\'s due' : 'in 2 days'}. When it's time, a nudge text will be ready here.</p>` : ''}
+    <button class="btn wide" style="margin-top:10px" data-act="close">Close</button>`);
+}
+function taskMenu(id) {
+  const t = S.tasks.find(x => x.id === id); if (!t) return;
+  UI.sheetKind = 'menu';
+  openSheet(`<h3>${esc(t.title)}</h3><div class="stack">
+    <label class="small muted">Name</label><input id="mTitle" value="${esc(t.title)}">
+    <label class="small muted">Minutes</label><input id="mEst" type="number" inputmode="numeric" value="${t.est}">
+    <button class="btn pri wide" data-act="mSave" data-id="${t.id}">Save</button>
+    <div class="row split"><button class="btn" data-act="pin" data-pin="today" data-id="${t.id}">Has to be today</button><button class="btn" data-act="pin" data-pin="later" data-id="${t.id}">Can wait</button></div>
+    <div class="row split"><button class="btn" data-act="moveTask" data-id="${t.id}">Move to tomorrow</button><button class="btn" data-act="markDone" data-id="${t.id}">Already done</button></div>
+    <div class="row split"><button class="btn" data-act="handoff" data-id="${t.id}">Hand it off</button><button class="btn bad" data-act="drop" data-id="${t.id}">Drop it</button></div>
+    <button class="btn wide" data-act="close">Close</button></div>`);
+}
+function settingsSheet() {
+  UI.sheetKind = 'settings';
+  const perm = ('Notification' in window) ? Notification.permission : 'unsupported';
+  openSheet(`<h3>Settings</h3><div class="stack">
+    <label class="small muted">Stop time (every night)</label><input type="time" id="sStop" value="${S.set.stop}">
+    <label class="small muted">Evening recap (blank = 45 min before stop)</label><input type="time" id="sRecap" value="${S.set.recap}">
+    <div class="sep"></div>
+    <label class="row"><input type="checkbox" id="sShare" ${S.set.share ? 'checked' : ''} style="width:auto"> <span>Show a button to send my recap to someone</span></label>
+    <input id="sShareName" placeholder="their name" value="${esc(S.set.shareName)}">
+    <input id="sSharePhone" type="tel" placeholder="their number (optional)" value="${esc(S.set.sharePhone)}">
+    <div class="sep"></div>
+    <div class="small muted">Saved people: ${Object.keys(S.people).length ? Object.keys(S.people).map(p => `${esc(p)} ${esc(S.people[p].phone)}`).join(' · ') : 'none'}</div>
+    <button class="btn" data-act="notifPerm">${perm === 'granted' ? 'Alerts are on' : 'Allow alerts when a timer ends'}</button>
+    <p class="small muted">iPhone only lets web apps alert while they're open or just backgrounded. For follow-ups, use “Add to phone calendar” so your phone pings you even when this is closed.</p>
+    <div class="row split"><button class="btn" data-act="export">Back up</button><button class="btn" data-act="import">Restore</button></div>
+    <input type="file" id="importFile" accept="application/json" style="display:none">
+    <button class="btn pri wide" data-act="saveSettings">Save</button>
+    <button class="btn bad wide" data-act="reset">Erase everything</button>
+    <p class="small muted">Everything lives on this phone only. No account, nothing sent anywhere. Nothing here connects to work.</p></div>`);
+}
+function checkStop() {
+  const { T, min } = L();
+  if (min >= stopMin() && !S.stopSeen[T]) {
+    const left = triage().today.length; const stop = fmtClock(stopMin());
+    const line = vary('stop', ['It\'s {now}. That\'s enough for today.', 'Stop time. That\'s enough for today.', '{now}. You\'re done for today.', 'That\'s enough for today. It\'s {now}.'], { now: fmtClock(min) });
+    showFull(`<div class="huge">${esc(line)}</div>
+      <p style="font-size:19px">${left ? `${left} thing${left > 1 ? 's' : ''} didn't get done. ${left > 1 ? 'They' : 'It'} can wait. Each one gets a hard slot in the recap, so nothing gets lost.` : 'Everything that had to happen today happened.'}</p>
+      ${S.active ? `<p class="muted">Your ${esc(activeTask()?.title || '')} timer is still running.</p>` : ''}
+      <div class="stack" style="margin-top:20px">
+        ${!S.recapDone[T] ? '<button class="btn pri wide" data-act="stopRecap">Do the 1-minute recap, then bed</button>' : '<button class="btn pri wide" data-act="stopOk">Going to bed</button>'}
+        <button class="btn wide" data-act="stopOk">Close</button></div>
+      <p class="small muted" style="margin-top:16px">You set stop time to ${stop}.</p>`);
+  }
+}
+
+/* ---------------- events ---------------- */
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-act],[data-tab]'); if (!b) return;
+  if (b.closest('#sheetbg') && e.target === $('#sheetbg')) return;
+  const act = b.dataset.act; const id = b.dataset.id;
+  if (!act && b.dataset.tab) { setTab(b.dataset.tab); UI.notes = []; return; }
+  if (b.tagName === 'A' && !/^sms:/.test(b.getAttribute('href') || '')) e.preventDefault();
+  const T = L().T;
+  switch (act) {
+    case 'tab': UI.notes = []; setTab(b.dataset.tab); break;
+    case 'settings': settingsSheet(); break;
+    case 'close': closeSheet(); render(); break;
+    case 'obDone': S.set.stop = $('#obStop').value || S.set.stop; S.onboarded = true; save(); render(); $('#inp')?.focus(); break;
+    case 'go': { const v = $('#inp').value; if (!v.trim()) break; if (!S.onboarded) S.onboarded = true; UI.lastDone = null; UI.stuckPre = null; setDraft('inp', ''); handleInput(v); break; }
+    case 'mic': startMic(b.dataset.target || 'inp', b); break;
+    case 'start': UI.stuckPre = null; startTask(id); closeSheet(); render(); break;
+    case 'startAnyway': UI.pastStopOk = true; closeSheet(); startTask(id); UI.pastStopOk = false; break;
+    case 'adj': { const t = S.tasks.find(x => x.id === id); t.est = Math.max(1, t.est + +b.dataset.m); t.est0 = t.est; t.estSrc = 'you set it'; save(); render(); break; }
+    case 'dismissQuick': UI.quick = null; UI.stuckPre = null; render(); break;
+    case 'stuckPre': { const t = S.tasks.find(x => x.id === id); UI.stuckPre = firstStep(t); UI.stuckFor = id; nudgeActed(); save(); render(); break; }
+    case 'stuck': UI.stuck = firstStep(activeTask()); save(); render(); break;
+    case 'done': nudgeActed(); finishActive('done'); closeSheet(); render(); break;
+    case 'missed': finishActive('missed'); closeSheet(); render(); break;
+    case 'ext': if (S.active) { const el = elapsedMin(); S.active.est = Math.max(S.active.est, Math.ceil(el)) + +b.dataset.m; S.active.checked = false; nudgeActed(); save(); scheduleLocalAlert(); } closeSheet(); render(); break;
+    case 'bail': UI.sheetKind = 'bail'; openSheet(`<h3>Pick a way forward</h3><div class="stack">
+        <button class="btn wide" data-act="shrink">Shrink it: 10 more minutes, then stop</button>
+        <button class="btn wide" data-act="skip">Skip it: goes on tonight's list</button>
+        <button class="btn wide" data-act="moveActive">Move it: hard slot tomorrow</button>
+        <button class="btn wide" data-act="close">Never mind</button></div>`); break;
+    case 'shrink': {
+      const t = activeTask(); if (!t) break; nudgeActed();
+      const el = elapsedMin(); const rest = Math.max(5, roundEst(t.est0 - el > 5 ? t.est0 - el : t.est0 / 2));
+      S.active.est = Math.ceil(el) + 10; S.active.checked = false;
+      if (t.kind !== 'side') { const r = addTask(`rest of ${shortName(t.title)}`); r.est = r.est0 = rest; r.estSrc = 'what\'s left'; }
+      save(); scheduleLocalAlert(); closeSheet(); toast('10 more minutes then stop. the rest is saved for later.'); render(); break;
+    }
+    case 'skip': nudgeActed(); finishActive('missed'); closeSheet(); render(); break;
+    case 'moveActive': nudgeActed(); finishActive('move'); closeSheet(); render(); break;
+    case 'taskMenu': taskMenu(id); break;
+    case 'mSave': { const t = S.tasks.find(x => x.id === id); t.title = $('#mTitle').value.trim() || t.title; const m = +$('#mEst').value; if (m > 0) { t.est = t.est0 = m; t.estSrc = 'you set it'; } save(); closeSheet(); render(); break; }
+    case 'pin': { const t = S.tasks.find(x => x.id === id); t.pin = b.dataset.pin; if (t.pin === 'later') t.droppy = false; save(); closeSheet(); render(); break; }
+    case 'moveTask': { const t = S.tasks.find(x => x.id === id); t.slot = nextFree(t.est); t.pin = null; t.roll = (t.roll || 0) + 1; if (t.status === 'missed') t.status = 'open'; save(); closeSheet(); toast(`moved to ${dayLabel(t.slot.day)} ${fmtClock(t.slot.min)}.`); render(); break; }
+    case 'markDone': { const t = S.tasks.find(x => x.id === id); t.status = 'done'; t.doneAt = Date.now(); t.doneDay = T; t.actual = t.est; t.est0 = t.est; save(); closeSheet(); toast(`${shortName(t.title)}: marked done.`); render(); break; }
+    case 'drop': { const t = S.tasks.find(x => x.id === id); t.status = 'dropped'; save(); closeSheet(); toast(`${shortName(t.title)} dropped. it's off your plate.`); render(); break; }
+    case 'handoff': { const t = S.tasks.find(x => x.id === id); t.status = 'dropped'; save(); closeSheet(); UI.tab = 'now'; render(); const i = $('#inp'); i.value = `I need my husband to ${t.title.toLowerCase()} by `; i.focus(); break; }
+    case 'clearLeave': S.leave = null; save(); render(); break;
+    case 'compose': openComposer(id, b.dataset.kind); break;
+    case 'tone': UI.comp.tone = b.dataset.v; openComposer(UI.comp.wid, UI.comp.kind); break;
+    case 'len': UI.comp.len = b.dataset.v; openComposer(UI.comp.wid, UI.comp.kind); break;
+    case 'reword': { const w = S.waiting.find(x => x.id === UI.comp.wid); w.used = (w.used || []).concat(UI.comp.id).slice(-6); openComposer(UI.comp.wid, UI.comp.kind); break; }
+    case 'sent': {
+      const w = S.waiting.find(x => x.id === UI.comp.wid);
+      const ph = $('#compPhone').value.trim(); if (ph) S.people[w.person] = { phone: ph };
+      b.setAttribute('href', smsHref(ph, $('#compText').value));
+      w.used = (w.used || []).concat(UI.comp.id).slice(-6);
+      if (UI.comp.kind === 'ask') w.sentAt = Date.now(); else w.nudges.push(Date.now());
+      if (UI.comp.kind !== 'ask' && w.followAt <= Date.now()) {
+        const { T: t0 } = L();
+        w.followAt = w.due && w.due > t0 ? defaultFollow(w.due) : Date.now() + 24 * 3600e3;
+        if (w.followAt <= Date.now()) w.followAt = Date.now() + 24 * 3600e3;
+      }
+      save(); setTimeout(() => { closeSheet(); render(); }, 400); break;
+    }
+    case 'saveFollow': { const w = S.waiting.find(x => x.id === UI.comp.wid); const v = $('#compFollow').value; if (v) { w.followAt = new Date(v).getTime(); save(); toast(`I'll remind you ${msLabel(w.followAt)}.`); } break; }
+    case 'wEdit': { const w = S.waiting.find(x => x.id === id); openComposer(id, w.sentAt ? 'nudge' : 'ask'); break; }
+    case 'wIcs': { const w = S.waiting.find(x => x.id === id); const d = draftText(w, w.sentAt ? 'nudge' : 'ask', 'casual', 'short', w.used || []); downloadIcs(`Nudge ${w.person}: ${w.what}`, w.followAt, `Text ready: "${d.text}"`, smsHref(phoneFor(w.person), d.text)); break; }
+    case 'wDone': { const w = S.waiting.find(x => x.id === id); w.status = 'done'; w.doneAt = Date.now(); save(); toast(`${w.person} did it. off the list.`); render(); break; }
+    case 'wDel': { S.waiting = S.waiting.filter(x => x.id !== id); save(); render(); break; }
+    case 'sideSave': {
+      setDraft('sideInp', '');
+      const wv = $('#sideWeekly'); if (wv) S.side.weekly = Math.max(0, +wv.value || 0);
+      const txt = ($('#sideInp')?.value || '').trim();
+      if (txt) { const r = parseSide(txt); if (r.weekly != null) S.side.weekly = r.weekly; if (r.found) S.side.avail = r.avail;
+        UI.notes = [r.found || r.weekly != null ? `saved. ${S.side.weekly} hours a week. open: ${availSummary()}.` : 'I couldn\'t read hours from that. try "10 hours a week. weekdays 7-9pm, saturday 10-2".']; }
+      save(); render(); break;
+    }
+    case 'startSide': {
+      let t = S.tasks.find(x => x.kind === 'side' && x.status === 'open');
+      if (!t) { t = addTask('Side job', { kind: 'side' }); }
+      t.est = t.est0 = Math.max(15, Math.min(180, +b.dataset.m || 60)); nudgeActed(); save(); startTask(t.id); break;
+    }
+    case 'logSide': UI.sheetKind = 'log'; openSheet(`<h3>Log side job time</h3><div class="stack"><label class="small muted">Minutes</label><input type="number" id="logMin" inputmode="numeric" value="60">
+        <label class="small muted">Day</label><select id="logDay">${weekDays(weekStart(T)).filter(d => d <= T).reverse().map(d => `<option value="${d}">${dayLabel(d)}</option>`).join('')}</select>
+        <button class="btn pri wide" data-act="logSave">Log it</button><button class="btn wide" data-act="close">Cancel</button></div>`); break;
+    case 'logSave': { const m = +$('#logMin').value; if (m > 0) logSide(m, $('#logDay').value); save(); closeSheet(); toast(`logged ${fmtDur(m)}.`); render(); break; }
+    case 'blockDone': logSide(+b.dataset.m, b.dataset.day <= T ? b.dataset.day : T); save(); toast(`logged ${fmtDur(+b.dataset.m)} of side job.`); render(); break;
+    case 'slam': { const wk = weekStart(T); if (b.dataset.v === '1') S.side.slammed[wk] = true; else delete S.side.slammed[wk]; save(); render(); break; }
+    case 'undayoff': delete S.side.dayOff[b.dataset.day]; save(); render(); break;
+    case 'dec': { UI.dec = UI.dec || {}; UI.dec[id] = b.dataset.v; b.parentElement.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c === b)); break; }
+    case 'lockRecap': {
+      const handoffs = Object.keys(UI.dec || {}).filter(k => UI.dec[k] === 'handoff').map(k => S.tasks.find(t => t.id === k));
+      const moved = lockRecap(UI.dec || {}); UI.dec = {};
+      toast(moved.length ? `locked. ${moved.length} thing${moved.length > 1 ? 's' : ''} got hard slots.` : 'locked. nothing carried over.');
+      render();
+      if (handoffs.length) { UI.tab = 'now'; render(); $('#inp').value = `I need my husband to ${handoffs[0].title.toLowerCase()} by `; $('#inp').focus(); }
+      break;
+    }
+    case 'sharedRecap': break;
+    case 'stopOk': S.stopSeen[T] = true; save(); hideFull(); render(); break;
+    case 'stopRecap': S.stopSeen[T] = true; save(); hideFull(); setTab('recap'); break;
+    case 'notifPerm': try { await Notification.requestPermission(); } catch (er) {} settingsSheet(); break;
+    case 'saveSettings':
+      S.set.stop = $('#sStop').value || S.set.stop; S.set.recap = $('#sRecap').value; S.set.share = $('#sShare').checked;
+      S.set.shareName = $('#sShareName').value.trim(); S.set.sharePhone = $('#sSharePhone').value.trim();
+      if (stopMin() > L().min) delete S.stopSeen[T];
+      save(); closeSheet(); render(); break;
+    case 'export': { const blob = new Blob([JSON.stringify(S)], { type: 'application/json' }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `next-thing-backup-${T}.json`; document.body.appendChild(a); a.click(); a.remove(); break; }
+    case 'import': $('#importFile').click(); break;
+    case 'reset': if (confirm('Erase everything in this app? This can\'t be undone.')) { S = defaults(); save(); closeSheet(); render(); } break;
+  }
+});
+function getDraft(id) { return (S.drafts || {})[id] || ''; }
+function setDraft(id, v) { S.drafts = S.drafts || {}; S.drafts[id] = v; save(); }
+document.addEventListener('input', e => {
+  if (e.target.id === 'inp' || e.target.id === 'sideInp') setDraft(e.target.id, e.target.value);
+  if (e.target.id === 'compText' || e.target.id === 'compPhone') {
+    const l = $('#smsLink'); if (l) l.setAttribute('href', smsHref($('#compPhone').value, $('#compText').value));
+    if (UI.comp && e.target.id === 'compText') UI.comp.text = e.target.value;
+  }
+});
+document.addEventListener('change', e => {
+  if (e.target.id === 'importFile' && e.target.files[0]) {
+    const r = new FileReader(); r.onload = () => { try { S = Object.assign(defaults(), JSON.parse(r.result)); save(); closeSheet(); render(); toast('restored.'); } catch (er) { toast('that file didn\'t look like a backup.'); } };
+    r.readAsText(e.target.files[0]);
+  }
+});
+document.addEventListener('keydown', e => { if (e.target.id === 'inp' && e.key === 'Enter' && !e.shiftKey && (e.metaKey || e.ctrlKey)) { e.preventDefault(); $('[data-act="go"]').click(); } });
+$('#sheetbg').addEventListener('click', e => { if (e.target.id === 'sheetbg' && UI.sheetKind !== 'checkin') { closeSheet(); render(); } });
+
+/* ---------------- voice ---------------- */
+let rec = null;
+function startMic(targetId, btn) {
+  const el = $('#' + targetId);
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) { el.focus(); toast('tap the mic on your keyboard to talk.'); return; }
+  if (rec) { rec.stop(); return; }
+  try {
+    rec = new SR(); rec.lang = navigator.language || 'en-US'; rec.interimResults = true; rec.continuous = true;
+    const base = el.value ? el.value.trim() + ' ' : '';
+    rec.onresult = ev => { let s = ''; for (const r of ev.results) s += r[0].transcript; el.value = base + s; };
+    rec.onend = () => { rec = null; btn.classList.remove('on'); };
+    rec.onerror = () => { rec = null; btn.classList.remove('on'); el.focus(); toast('voice didn\'t work here. tap the mic on your keyboard instead.'); };
+    rec.start(); btn.classList.add('on');
+  } catch (er) { rec = null; el.focus(); toast('tap the mic on your keyboard to talk.'); }
+}
+
+/* ---------------- calendar reminder (.ics) ---------------- */
+function downloadIcs(title, ms, desc, url) {
+  const f = d => d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+  const s = new Date(ms), e = new Date(ms + 10 * 60000);
+  const escI = x => String(x).replace(/\\/g, '\\\\').replace(/[,;]/g, m => '\\' + m).replace(/\n/g, '\\n');
+  const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Next Thing//EN', 'BEGIN:VEVENT', `UID:${uid()}@nextthing`, `DTSTAMP:${f(new Date())}`, `DTSTART:${f(s)}`, `DTEND:${f(e)}`,
+    `SUMMARY:${escI(title)}`, `DESCRIPTION:${escI(desc + '\nOpen Next Thing to send it.')}`, url ? `URL:${url}` : '', 'BEGIN:VALARM', 'TRIGGER:PT0M', 'ACTION:DISPLAY', `DESCRIPTION:${escI(title)}`, 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].filter(Boolean).join('\r\n');
+  const a = document.createElement('a'); a.href = 'data:text/calendar;charset=utf-8,' + encodeURIComponent(ics); a.download = 'reminder.ics';
+  document.body.appendChild(a); a.click(); a.remove();
+  toast('pick a personal calendar (not work) when your phone asks.');
+}
+
+/* ---------------- loop ---------------- */
+function tick() {
+  autoRecapMissedDays();
+  if (UI.tab === 'now' && S.active && !$('#sheetbg').classList.contains('show')) {
+    const a = elapsedMin(), e = S.active.est, left = e - a, el = $('#tmr');
+    const slipNow = a >= Math.max(S.active.est0 * 1.5, S.active.est0 + 5);
+    if (el && (left >= 0) === !el.classList.contains('over') && slipNow === !!$('.callout') && !(a >= e && !S.active.checked)) {
+      const secs = Math.abs(Math.round(left * 60));
+      el.textContent = `${left < 0 ? '+' : ''}${Math.floor(secs / 60)}:${pad(secs % 60)}`;
+      $('#tbar').style.width = clamp(a / e * 100, 0, 100) + '%';
+      $('#tsub').textContent = left < 0 ? `over by ${fmtDur(-left)}` : `${fmtDur(left)} left · started ${fmtClock(L().min - a)}`;
+      return;
+    }
+    if (document.activeElement && document.activeElement.id === 'inp' && $('#inp').value) return;
+    render();
+  }
+}
+setInterval(tick, 1000);
+setInterval(() => { if (!S.active && !$('#sheetbg').classList.contains('show') && !(document.activeElement && /TEXTAREA|INPUT/.test(document.activeElement.tagName))) render(); }, 30000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { autoRecapMissedDays(); render(); scheduleLocalAlert(); } });
+
+autoRecapMissedDays();
+render();
+scheduleLocalAlert();
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) { navigator.serviceWorker.register('sw.js').catch(() => {}); }
+</script>
+</body>
+</html>
