@@ -196,7 +196,7 @@ input[type=time],input[type=datetime-local],input[type=number],input[type=date]{
 .toggle{width:46px;height:28px;flex:none;border-radius:999px;background:var(--chip);position:relative;border:1px solid var(--line)}
 .toggle i{position:absolute;top:2px;left:2px;width:22px;height:22px;border-radius:50%;background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.2);transition:left .2s}
 .toggle.on{background:var(--acc);border-color:var(--acc)}.toggle.on i{left:20px}
-.steps{margin:6px 0 10px;padding-left:20px;font-size:14px;line-height:1.5}
+.steps{margin:6px 0 10px;font-size:14px;line-height:1.5;color:var(--ink)}
 details{padding:6px 0;border-top:1px solid var(--line)}
 .c-laundry{background:var(--t-laundry)}.c-kitchen{background:var(--t-kitchen)}.c-clean{background:var(--t-clean)}.c-kid{background:var(--t-kid)}.c-errands{background:var(--t-errands)}.c-admin{background:var(--t-admin)}.c-work{background:var(--t-work)}.c-self{background:var(--t-self)}
 .blk .play{background:var(--card)}
@@ -272,7 +272,7 @@ nav .dot{position:absolute;top:4px;right:calc(50% - 16px);width:8px;height:8px;b
 .sheet{background:var(--card);width:100%;max-width:560px;border-radius:28px 28px 0 0;padding:18px 16px calc(env(safe-area-inset-bottom) + 20px);max-height:92vh;overflow:auto}
 .sheet h3{margin:0 0 10px;font-size:21px;font-family:var(--serif);font-weight:600}
 .sheethead{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}.sheethead h3{margin:0}
-.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:16px}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:16px}
 .tiles button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 6px;border-radius:18px;background:var(--bg);border:1px solid var(--line);font-size:13px;font-weight:600;text-align:center}
 .tiles .ic{color:var(--acc);width:22px;height:22px}
 .full{position:fixed;inset:0;z-index:30;background:var(--bg);display:none;flex-direction:column;justify-content:center;padding:32px 24px calc(env(safe-area-inset-bottom) + 32px)}
@@ -301,6 +301,7 @@ details summary{cursor:pointer;color:var(--sub);font-size:15px;padding:4px 0;fon
 <div class="sheet-bg" id="sheetbg"><div class="sheet" id="sheet"></div></div>
 <div class="full" id="full"></div>
 <div class="toast" id="toast"></div>
+<input type="file" id="calFile" multiple style="display:none">
 
 <script>
 'use strict';
@@ -823,7 +824,46 @@ function parseICS(text) {
   }
   return { name: calName, events: out.sort((a, b) => a.s - b.s) };
 }
-function calEvents() { return (S.cals || []).filter(c => c.on).flatMap(c => c.events.map(e => Object.assign({ cal: c.name }, e))); }
+async function unzipICS(buf) { // reads .ics files out of a .zip (Google's export)
+  const dv = new DataView(buf); const u8 = new Uint8Array(buf); const out = [];
+  let eocd = -1; for (let i = buf.byteLength - 22; i >= Math.max(0, buf.byteLength - 70000); i--) if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+  if (eocd < 0) return out;
+  let p = dv.getUint32(eocd + 16, true); const n = dv.getUint16(eocd + 10, true); const dec = new TextDecoder();
+  for (let k = 0; k < n; k++) {
+    if (dv.getUint32(p, true) !== 0x02014b50) break;
+    const method = dv.getUint16(p + 10, true), csize = dv.getUint32(p + 20, true), nlen = dv.getUint16(p + 28, true), xlen = dv.getUint16(p + 30, true), clen = dv.getUint16(p + 32, true), loff = dv.getUint32(p + 42, true);
+    const name = dec.decode(u8.subarray(p + 46, p + 46 + nlen)); p += 46 + nlen + xlen + clen;
+    if (!/\.ics$/i.test(name)) continue;
+    const ds = loff + 30 + dv.getUint16(loff + 26, true) + dv.getUint16(loff + 28, true); const data = u8.subarray(ds, ds + csize);
+    let text;
+    if (method === 0) text = dec.decode(data);
+    else if (method === 8 && typeof DecompressionStream !== 'undefined') text = await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
+    else continue;
+    out.push({ name: name.split('/').pop(), text });
+  }
+  return out;
+}
+function addCalendar(fileName, text) {
+  if (!/BEGIN:VCALENDAR/.test(text)) return null;
+  const res = parseICS(text); S.cals = S.cals || [];
+  const name = res.name || fileName.replace(/\.ics$/i, '').replace(/@.*$/, '').replace(/[_-]+/g, ' ').trim() || 'Calendar';
+  let c = S.cals.find(x => x.name === name); if (!c) { c = { id: uid(), name, on: true }; S.cals.push(c); }
+  c.events = res.events; c.imported = Date.now(); return c;
+}
+async function importCalendarFiles(files) {
+  let cals = 0, up = 0;
+  for (const f of files) {
+    try {
+      const buf = await f.arrayBuffer(); const head = new Uint8Array(buf.slice(0, 4));
+      const items = head[0] === 0x50 && head[1] === 0x4b ? await unzipICS(buf) : [{ name: f.name, text: new TextDecoder().decode(buf) }];
+      for (const it of items) { const c = addCalendar(it.name, it.text); if (c) { cals++; up += c.events.filter(e => e.e > Date.now()).length; } }
+    } catch (er) {}
+  }
+  save();
+  toast(cals ? `Added ${cals} calendar${cals > 1 ? 's' : ''} · ${up} upcoming event${up === 1 ? '' : 's'} blocked off in Plan.` : 'Couldn\'t find a calendar in that file. Try the .ics or .zip your calendar exported.');
+  if (cals && UI.tab !== 'cals') setTab('cals'); else render();
+}
+function calEvents() { const seen = new Set(); return (S.cals || []).filter(c => c.on).flatMap(c => c.events.map(e => Object.assign({ cal: c.name }, e))).filter(e => { const k = e.s + '|' + e.e + '|' + e.title.toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; }); }
 function calBusy(k) { // logical-day minutes [start, end, title]
   const base = msAt(k, 0); const out = [];
   for (const e of calEvents()) { if (e.allDay) continue; const a = (e.s - base) / 60000, b = (e.e - base) / 60000; if (b <= 240 || a >= 1680) continue; out.push([Math.max(240, Math.round(a)), Math.min(1680, Math.round(b)), e.title, e.cal]); }
@@ -2093,7 +2133,7 @@ function viewYou() {
   let h = `<div class="card menu">`;
   h += row('recap', 'moon', 'Evening recap', recapReady ? 'Ready now' : S.recapDone[T] ? 'Done for tonight' : `At ${fmtClock(recapMin())}`, recapReady ? '1' : '');
   h += row('side', 'flag', 'Side quests', qs.length ? qs.map(q => q.name).slice(0, 3).join(', ') : 'Weekly hours or one-off projects', '');
-  h += row('cals', 'cal', 'Calendars', (S.cals || []).length ? `${S.cals.filter(c => c.on).length} of ${S.cals.length} on · blocks time in Plan` : 'Optional. Import Google, Outlook or Apple', '');
+  h += row('cals', 'cal', 'Calendars', (S.cals || []).length ? `${S.cals.filter(c => c.on).length} of ${S.cals.length} on · blocks time in Plan` : 'Add Google, Outlook or Apple', '');
   h += row('wait', 'chat', 'Waiting on', wOpen.length ? `${wOpen.length} open${wDue ? ` · ${wDue} need a nudge` : ''}` : 'Things you handed off', wDue ? String(wDue) : '');
   h += `</div><div class="card menu">`;
   h += `<button class="mrow" data-act="settings"><span class="wic">${ic('moon')}</span><span class="grow"><b>Stop time</b><span class="meta">${fmtClock(stopMin())} every night</span></span>${ic('next', 'chev')}</button>`;
@@ -2103,17 +2143,16 @@ function viewYou() {
 }
 function viewCals() {
   const cals = S.cals || []; let h = '';
-  h += `<div class="card"><p style="margin:0 0 10px">Import a calendar and its events show up in <b>Plan</b> as blocked time. Tasks and side quests get scheduled around them.</p>
-    <p class="small muted" style="margin:0 0 12px">Read-only and optional. The file stays on this phone and nothing is sent anywhere. Re-import when your calendar changes.</p>
-    <button class="btn pri wide" data-act="calImport">${ic('plus')} Import calendar file</button>
-    <input type="file" id="calFile" accept=".ics,text/calendar" style="display:none"></div>`;
-  if (cals.length) h += `<div class="card menu">${cals.map(c => { const up = c.events.filter(e => e.e > Date.now()).length; return `<div class="mrow"><span class="wic">${ic('cal')}</span><span class="grow"><b>${esc(c.name)}</b><span class="meta">${up} upcoming event${up === 1 ? '' : 's'} · imported ${msLabel(c.imported)}</span></span>
+  h += `<div class="card"><p style="margin:0 0 12px">Add your calendar and its events block off time in <b>Plan</b>, so tasks land around them.</p>
+    <button class="btn pri wide go" data-act="calImport">${ic('plus')} ${cals.length ? 'Add or update a calendar' : 'Add a calendar'}</button>
+    <p class="small muted" style="margin:10px 0 0;text-align:center">Pick the file your calendar exported (.ics, or Google's .zip). You can pick several.</p></div>`;
+  if (cals.length) h += `<div class="card menu">${cals.map(c => { const up = c.events.filter(e => e.e > Date.now()).length; return `<div class="mrow"><span class="wic">${ic('cal')}</span><span class="grow"><b>${esc(c.name)}</b><span class="meta">${up} upcoming · updated ${msLabel(c.imported)}</span></span>
     <button class="toggle ${c.on ? 'on' : ''}" data-act="calToggle" data-id="${c.id}" aria-label="On or off"><i></i></button><button class="mini" data-act="calDel" data-id="${c.id}" aria-label="Remove">${ic('x')}</button></div>`; }).join('')}</div>`;
-  h += `<div class="card"><h3 class="ser" style="margin-bottom:8px">How to get the file</h3>
-    <details><summary>Google Calendar</summary><ol class="steps"><li>On a computer, open calendar.google.com.</li><li>Settings (gear) → <b>Import &amp; export</b> → <b>Export</b>. A .zip downloads.</li><li>Open the zip (on iPhone: tap it in Files) and send the .ics for the calendar you want to your phone.</li><li>Here, tap <b>Import calendar file</b> and pick it.</li></ol></details>
-    <details><summary>Outlook / Microsoft 365</summary><ol class="steps"><li>Outlook on the web: Settings → Calendar → <b>Shared calendars</b> → Publish a calendar → copy the <b>ICS</b> link and open it in Safari to download the file.</li><li>Or Outlook on a computer: File → <b>Save Calendar</b>.</li><li>Here, tap <b>Import calendar file</b> and pick it.</li></ol></details>
-    <details><summary>Apple Calendar (iCloud)</summary><ol class="steps"><li>On a Mac, open Calendar and select a calendar in the sidebar.</li><li>File → Export → <b>Export…</b> and save the .ics (iPhone's Calendar app can't export).</li><li>AirDrop or save it to Files, then tap <b>Import calendar file</b> here.</li></ol></details>
-    <p class="small muted" style="margin:10px 0 0">You decide what comes in. Skip any calendar you want kept separate, like work.</p></div>`;
+  h += `<div class="card"><h3 class="ser" style="margin-bottom:8px">Getting the file</h3>
+    <details><summary>Google</summary><p class="steps">calendar.google.com → Settings → <b>Import &amp; export</b> → <b>Export</b>. Add the .zip here as is.</p></details>
+    <details><summary>Outlook</summary><p class="steps">Outlook.com → Settings → Calendar → <b>Shared calendars</b> → publish → open the <b>ICS</b> link to download. Or in the Outlook app: File → <b>Save Calendar</b>.</p></details>
+    <details><summary>Apple</summary><p class="steps">On a Mac: Calendar → File → Export → <b>Export…</b>. AirDrop it to your phone and add it here.</p></details>
+    <p class="small muted" style="margin:10px 0 0">When your calendar changes, add the new file again and it replaces the old one. Read-only, and it stays on this phone.</p></div>`;
   return h;
 }
 function openAdd(prefill) {
@@ -2123,7 +2162,7 @@ function openAdd(prefill) {
     <button class="mic" data-act="mic" data-target="inp" aria-label="Talk">${ic('mic')}</button></div>
     <button class="btn pri wide go" style="margin-top:10px" data-act="go">Add</button>
     <div class="sechead" style="margin-top:18px"><h2>Quick add</h2></div>${qaChips()}
-    <div class="tiles"><button data-act="runBuild">${ic('bolt')}<span>Build a run</span></button><button data-act="handoffNew">${ic('chat')}<span>Hand off</span></button><button data-act="newQuest">${ic('flag')}<span>Side quest</span></button></div>`);
+    <div class="tiles"><button data-act="runBuild">${ic('bolt')}<span>Build a run</span></button><button data-act="handoffNew">${ic('chat')}<span>Hand off</span></button><button data-act="newQuest">${ic('flag')}<span>Side quest</span></button><button data-act="calImport">${ic('cal')}<span>Calendar</span></button></div>`);
   const el = $('#inp'); el.value = prefill != null ? prefill : getDraft('inp'); if (prefill != null) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
 }
 function trophyCase() {
@@ -2258,7 +2297,7 @@ document.addEventListener('click', async e => {
     case 'close': closeSheet(); render(); break;
     case 'obDone': S.set.stop = $('#obStop').value || S.set.stop; S.onboarded = true; save(); render(); $('#inp')?.focus(); break;
     case 'openAdd': openAdd(); break;
-    case 'calImport': $('#calFile').click(); break;
+    case 'calImport': if (UI.sheetKind === 'add') closeSheet(); $('#calFile').click(); break;
     case 'calToggle': { const c = S.cals.find(x => x.id === id); c.on = !c.on; save(); render(); break; }
     case 'calDel': if (confirm('Remove this calendar from the app? Your real calendar is not touched.')) { S.cals = S.cals.filter(x => x.id !== id); save(); render(); } break;
     case 'qa': { const t = addTask(b.dataset.v, { merge: true }); bumpAdd(t.title); delete t._merged; save(); const inSheet = UI.sheetKind === 'add'; if (inSheet) closeSheet(); toast(tq(t) > 1 ? `${t.title} ×${tq(t)}` : `Added ${t.title.toLowerCase()}`); render(); break; }
@@ -2453,23 +2492,7 @@ document.addEventListener('input', e => {
 document.addEventListener('change', e => {
   if (e.target.id === 'depSel' && e.target.value) { const t = S.tasks.find(x => x.id === e.target.dataset.id); t.after = [...new Set([...(t.after || []), e.target.value])]; save(); taskMenu(t.id); return; }
   if (e.target.classList && e.target.classList.contains('runck')) updRunTot();
-  if (e.target.id === 'calFile' && e.target.files[0]) {
-    const f = e.target.files[0]; const r = new FileReader();
-    r.onload = () => {
-      try {
-        const res = parseICS(String(r.result));
-        if (!/BEGIN:VCALENDAR/.test(r.result)) throw 0;
-        S.cals = S.cals || [];
-        const name = res.name || f.name.replace(/\.ics$/i, '').replace(/[_-]+/g, ' ').replace(/@.*$/, '').trim() || 'Calendar';
-        let c = S.cals.find(x => x.name === name);
-        if (!c) { c = { id: uid(), name, on: true }; S.cals.push(c); }
-        c.events = res.events; c.imported = Date.now();
-        const up = res.events.filter(x => x.e > Date.now()).length;
-        save(); toast(`${name}: ${up} upcoming event${up === 1 ? '' : 's'} blocked off in Plan.`); render();
-      } catch (er) { toast('That file didn\'t look like a calendar (.ics).'); }
-    };
-    r.readAsText(f); e.target.value = ''; return;
-  }
+  if (e.target.id === 'calFile' && e.target.files.length) { const fs = [...e.target.files]; e.target.value = ''; importCalendarFiles(fs); return; }
   if (e.target.id === 'importFile' && e.target.files[0]) {
     const r = new FileReader(); r.onload = () => { try { S = Object.assign(defaults(), JSON.parse(r.result)); save(); closeSheet(); render(); toast('restored.'); } catch (er) { toast('that file didn\'t look like a backup.'); } };
     r.readAsText(e.target.files[0]);
