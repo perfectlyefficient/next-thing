@@ -287,12 +287,27 @@ function guess(title) {
   const base = row ? row[2] : 15;
   return { est: roundEst(base * (S.gsamples >= 3 ? S.gratio : 1)), src: S.gsamples >= 3 ? 'adjusted to your pace' : 'first guess' };
 }
+const lastTime = t => { const h = S.hist[t.key]; return h && h.length ? h[h.length - 1] : null; };
+const bestTime = t => (S.best || {})[t.key] ?? null;
 function learn(task, actualMin) {
-  if (actualMin < 1 || task.kind === 'side') return;
-  const k = task.key; S.hist[k] = (S.hist[k] || []).concat(Math.round(actualMin)).slice(-8);
+  const out = { last: lastTime(task), best: bestTime(task), newBest: false };
+  if (actualMin < 0.5 || task.kind === 'side') return out;
+  const k = task.key; const v = Math.max(1, Math.round(actualMin));
+  S.best = S.best || {}; S.bestLog = S.bestLog || [];
+  if (out.best == null || v < out.best) { if (out.best != null) { out.newBest = true; S.bestLog.push({ day: L().T, title: shortName(task.title), min: v, prev: out.best }); } S.best[k] = v; }
+  S.hist[k] = (S.hist[k] || []).concat(v).slice(-8);
   const r = clamp(actualMin / (task.est0 || task.est), 0.3, 3);
   S.gratio = S.gsamples ? clamp(S.gratio * 0.8 + r * 0.2, 0.6, 2.5) : clamp(r, 0.6, 2.5);
   S.gsamples++;
+  return out;
+}
+function vsLine(name, v, r) {
+  if (r.newBest) return vary('pb', ['{t}: {a}. new best. old best was {b}.', 'new personal best on {t}. {a}. beat {b}.', '{t} in {a}. fastest you\'ve ever done it.'], { t: name, a: fmtDur(v), b: fmtDur(r.best) });
+  if (r.last == null) return vary('first', ['{t}: {a}. that\'s the time to beat now.', '{t} done in {a}. next time you race that.', '{t}: {a}. first time on the clock.'], { t: name, a: fmtDur(v) });
+  const d = Math.round(r.last - v);
+  if (d >= 1) return vary('beatLast', ['{t}: {a}. {d} faster than last time.', '{t} in {a}. beat last time by {d}.', '{t}: {a}. better than last time ({l}).'], { t: name, a: fmtDur(v), d: fmtDur(d), l: fmtDur(r.last) });
+  if (d === 0) return vary('tieLast', ['{t}: {a}. tied last time.', '{t}: {a}. same as last time. shave a minute next round.'], { t: name, a: fmtDur(v) });
+  return vary('slowLast', ['{t}: {a}. {d} slower than last time ({l}).', '{t} took {a}. last time was {l}. win it back next round.', '{t}: {a}. {d} off your last.'], { t: name, a: fmtDur(v), d: fmtDur(-d), l: fmtDur(r.last) });
 }
 function firstStep(task) {
   const r = rowFor(task.title);
@@ -583,6 +598,12 @@ const NZ = {
     challenge: ['{t} was {time}. start it in the next 2 minutes.', 'it\'s {now}. {t}. go.'],
     checkin: ['{t} had a {time} slot. still on?', 'checking on {t}. it was set for {time}.']
   },
+  run: {
+    note: ['{list}. your times add up to {m}. beat {by}.', 'run: {list}. done by {by} if you match your last times.', '{avail} before {why}. {list} fits in {m}.'],
+    question: ['{list} before {by}. can you beat it?', 'think you can do {list} faster than last time?', 'got {m}? {list}. beat {by}.'],
+    challenge: ['beat the clock: {list} before {by}.', '{list}. last time took {m}. go faster.', 'race yourself. {list} by {by}.'],
+    checkin: ['when you\'re ready: {list}. target {by}.', 'there\'s a run waiting. {list}. {m}.']
+  },
   soon: {
     note: ['{t} is at {time}. that\'s {n} from now.', 'heads up: {t} at {time}.', '{t} at {time}. {n} to go.'],
     question: ['{t} is at {time}. need to get anything ready?', '{t} at {time}. ready?'],
@@ -757,6 +778,8 @@ function applyCmd(kind, t, arg, changes, ctx) {
     case 'done': {
       const d = arg ? parseDur(arg) : null;
       if (S.active && S.active.id === t.id) { finishActive('done'); changes.push(UI.lastDone || `${name} done.`); break; }
+      if (S.run && S.run.items[S.run.cur] && S.run.items[S.run.cur].id === t.id && !S.run.pausedAt) { runNext('done'); changes.push(`${name} checked off your run.`); break; }
+      if (S.run) { const ri = S.run.items.find(x => x.id === t.id && x.st === 'todo'); if (ri) { ri.st = 'skipped'; if (S.run.src !== 'clock') S.run.goal -= ri.target; } }
       t.status = 'done'; t.doneAt = Date.now(); t.doneDay = T; t.actual = d || t.est;
       if (d) { t.est0 = t.est0 || t.est; learn(t, d); }
       changes.push(`${name} done${d ? ' in ' + fmtDur(d) : ''}.`); break;
@@ -841,6 +864,14 @@ function handleInput(text) {
     if (r.weekly == null && !r.found) notes.push('I couldn\'t pull hours out of that. try "side job 10 hours a week. weekdays 7-9pm. saturday 10-2".');
     save(); UI.notes = notes; setTab('side'); return;
   }
+  const rm = text.match(/^\s*(?:run|race|beat the clock|speed ?run|challenge|let'?s (?:race|run))\b[\s:,-]*(.+)$/i);
+  if (rm) {
+    let body = rm[1], by = null; const bm = body.match(new RegExp('\\s*\\b(?:before|by)\\s+' + TIME_RE + '\\s*$', 'i'));
+    if (bm) { by = parseClock(bm[1].replace(/\./g, '')); body = body.slice(0, bm.index); }
+    const pool = () => S.tasks.filter(t => (t.status === 'open' || t.status === 'missed') && t.kind !== 'side');
+    const ids = splitItems(body.replace(/\s+(?:and|&|then|plus)\s+/gi, ', ')).map(q => { const r = matchTasks(q, pool()); return (r.t || addTask(q)).id; });
+    save(); if (ids.length) { startRun([...new Set(ids)], by); return; }
+  }
   const items = splitItems(text); UI.itemCount = items.length;
   for (const it of items) {
     const s = it.toLowerCase(); let m;
@@ -888,9 +919,152 @@ function handleInput(text) {
 }
 
 /* ---------------- timer & accountability ---------------- */
+/* ---------------- runs: several tasks, one clock, beat your last times ---------------- */
+const runTarget = t => lastTime(t) ?? t.est;
+function runNow() { const r = S.run; return r ? (r.pausedAt || Date.now()) : Date.now(); }
+function runElapsed() { return S.run ? (runNow() - S.run.start) / 60000 : 0; }
+function runItemElapsed() { return S.run ? (runNow() - S.run.itemStart) / 60000 : 0; }
+function runTask(i) { const it = S.run.items[i]; return it && S.tasks.find(t => t.id === it.id); }
+function startRun(ids, finishByMin) {
+  const { min } = L();
+  ids = ids.filter(id => S.tasks.find(t => t.id === id && (t.status === 'open' || t.status === 'missed')));
+  if (!ids.length) return;
+  if (min >= stopMin() && !UI.pastStopOk) {
+    openSheet(`<h3>It's past your stop time.</h3><p>The run can wait until tomorrow. Starting now borrows from tomorrow's sleep.</p>
+      <div class="stack"><button class="btn pri wide" data-act="close">Leave it for tomorrow</button></div>`);
+    return;
+  }
+  if (S.active) finishActive('switch');
+  const items = ids.map(id => { const t = S.tasks.find(x => x.id === id); t.status = 'open'; return { id, target: runTarget(t), split: null, st: 'todo' }; });
+  const now = Date.now();
+  let goal = items.reduce((a, x) => a + x.target, 0), src = 'last';
+  if (finishByMin != null && finishByMin > min) { goal = finishByMin - min; src = 'clock'; }
+  S.run = { id: uid(), items, cur: 0, start: now, itemStart: now, pausedAt: null, goal, src, day: L().T };
+  UI.quick = null; UI.dump = null; UI.stuck = null; UI.runResult = null; UI.lastDone = null; nudgeActed();
+  save(); setTab('now');
+}
+function runNext(how = 'done') {
+  const r = S.run; if (!r) return; const it = r.items[r.cur]; const t = runTask(r.cur);
+  const split = runItemElapsed();
+  if (it && t) {
+    if (how === 'done') {
+      it.split = split; it.st = 'done';
+      t.status = 'done'; t.doneAt = Date.now(); t.doneDay = L().T; t.actual = Math.max(1, Math.round(split)); t.est0 = t.est0 || t.est;
+      const lr = learn(t, split); it.msg = vsLine(shortName(t.title), Math.max(1, Math.round(split)), lr); it.pb = lr.newBest;
+      toast(it.msg);
+    } else { it.st = 'skipped'; it.split = split; }
+  }
+  const next = r.items.findIndex(x => x.st === 'todo');
+  if (next < 0) return finishRun();
+  r.cur = next; r.itemStart = runNow(); UI.stuck = null; save();
+}
+function finishRun(early) {
+  const r = S.run; if (!r) return; const total = runElapsed();
+  r.items.filter(x => x.st === 'todo').forEach(x => x.st = 'left');
+  const done = r.items.filter(x => x.st === 'done');
+  const doneGoal = r.src === 'clock' ? r.goal : done.reduce((a, x) => a + x.target, 0);
+  const diff = doneGoal - total; S.runsLog = (S.runsLog || []).concat({ day: L().T, n: done.length, goal: doneGoal, total, diff, early: !!early }).slice(-200);
+  const lines = r.items.map(x => { const t = S.tasks.find(y => y.id === x.id); const nm = t ? shortName(t.title) : 'task';
+    return x.st === 'done' ? { txt: x.msg, pb: x.pb } : x.st === 'skipped' ? { txt: `${nm}: skipped. still on your list.` } : { txt: `${nm}: didn't get to it. still on your list.` }; });
+  let head;
+  if (!done.length) head = 'Run ended. Nothing checked off.';
+  else if (diff >= 0.5) head = vary('runWin', ['Beat it by {d}.', 'You won. {d} under.', '{d} to spare. That\'s a win.', 'Beat the clock by {d}.'], { d: fmtDur(Math.max(1, Math.round(diff))) });
+  else if (diff > -0.5) head = vary('runTie', ['Dead even with the clock.', 'Tied it. Right on time.']);
+  else head = vary('runLoss', ['Missed by {d}.', 'Clock won this one. {d} over.', '{d} over. Get it back next run.'], { d: fmtDur(Math.max(1, Math.round(-diff))) });
+  const slow = r.items.filter(x => x.st === 'done' && x.split - x.target >= 2).sort((a, b) => (b.split - b.target) - (a.split - a.target))[0];
+  const why = diff < -0.5 && slow ? `${shortName(S.tasks.find(t => t.id === slow.id)?.title || '')} is where the time went.` : '';
+  UI.runResult = { head, lines, total, goal: doneGoal, why, win: diff >= 0.5 };
+  S.run = null; save();
+}
+function runPace() {
+  const r = S.run; const doneT = r.items.filter(x => x.st !== 'todo').reduce((a, x) => a + (x.st === 'done' ? x.target : x.split || 0), 0);
+  const spent = (r.itemStart - r.start) / 60000; const cur = r.items[r.cur]; const ce = runItemElapsed();
+  if (r.src === 'clock') { const remainingTargets = r.items.filter(x => x.st === 'todo').reduce((a, x) => a + x.target, 0) - Math.min(ce, cur ? cur.target : 0); return r.goal - runElapsed() - remainingTargets; }
+  return doneT - spent - Math.max(0, ce - (cur ? cur.target : 0));
+}
+function suggestRun() {
+  const { T, min } = L(); if (min >= stopMin()) return null;
+  let boundary = stopMin(), why = 'stop time';
+  for (const t of S.tasks) if (t.status === 'open' && t.slot && t.slot.fixed && t.slot.day === T && t.slot.min > min && t.slot.min - 5 < boundary) { boundary = t.slot.min - 5; why = shortName(t.title); }
+  const lp = leavePlan(); if (lp && lp.leaveAt - 10 < boundary && lp.leaveAt > min) { boundary = lp.leaveAt - 10; why = 'you leave'; }
+  const sb = planSide().blocks.find(b => b.day === T && b.start > min); if (sb && sb.start < boundary) { boundary = sb.start; why = 'side job'; }
+  const avail = boundary - min; if (avail < 8) return null;
+  const tri = triage();
+  const pool = tri.today.map(x => x.t).concat(tri.later.map(x => x.t).filter(t => t.est <= 20))
+    .filter(t => t.kind !== 'side' && !(t.slot && t.slot.fixed && t.slot.day === T) && !(t.slot && t.slot.day > T));
+  const pick = []; let sum = 0;
+  for (const t of pool) { const g = runTarget(t); if (sum + g <= Math.min(avail, 60) && pick.length < 4) { pick.push(t); sum += g; } }
+  if (pick.length < 2) return null;
+  return { ids: pick.map(t => t.id), sum, by: min + sum, avail, why, boundary };
+}
+function runSheet(preIds) {
+  const tri = triage(); const pool = tri.today.map(x => x.t).concat(tri.later.map(x => x.t)).filter(t => t.kind !== 'side');
+  const pre = new Set(preIds || (suggestRun() || {}).ids || []);
+  UI.sheetKind = 'run';
+  openSheet(`<h3>Build a run</h3><p class="small muted">Pick what goes in. Your target is your last time on each one.</p>
+    <ul class="list">${pool.map(t => { const l = lastTime(t), b = bestTime(t); return `<li><label class="row grow" style="gap:12px"><input type="checkbox" class="runck" value="${t.id}" data-g="${runTarget(t)}" ${pre.has(t.id) ? 'checked' : ''} style="width:24px;height:24px">
+      <span class="grow"><span class="t">${esc(t.title)}</span><br><span class="small muted">${l != null ? `last ${fmtDur(l)}${b != null && b < l ? ` · best ${fmtDur(b)}` : ''}` : `guess ${fmtDur(t.est)}`}</span></span></label></li>`; }).join('') || '<li class="muted">Nothing on your list yet.</li>'}</ul>
+    <div class="note" id="runTot"></div>
+    <label class="small muted">Or race a clock time (optional)</label><input type="time" id="runBy">
+    <button class="btn pri wide" style="margin-top:10px" data-act="runGo">Start the run</button>
+    <button class="btn wide" style="margin-top:8px" data-act="close">Cancel</button>`);
+  updRunTot();
+}
+function updRunTot() { const el = $('#runTot'); if (!el) return; const cks = [...document.querySelectorAll('.runck:checked')]; const sum = cks.reduce((a, c) => a + +c.dataset.g, 0);
+  el.textContent = cks.length ? `${cks.length} thing${cks.length > 1 ? 's' : ''}. your times add up to ${fmtDur(sum)}. beat ${fmtClock(L().min + sum)}.` : 'Pick at least one.'; }
+function runCard() {
+  const r = S.run; const t = runTask(r.cur); const it = r.items[r.cur]; const paused = !!r.pausedAt;
+  const left = r.goal - runElapsed(), over = left < 0; const secs = Math.abs(Math.round(left * 60));
+  const pace = runPace(); const ce = runItemElapsed();
+  const doneN = r.items.filter(x => x.st === 'done').length;
+  const finishBy = fmtClock(L().min + left);
+  let h = `<div class="card"><h2>Run · ${doneN} of ${r.items.length} done · beat ${finishBy}</h2>
+    <div class="timer ${over ? 'over' : ''}" id="rclock">${over ? '+' : ''}${Math.floor(secs / 60)}:${pad(secs % 60)}</div>
+    <div class="bar ${over ? 'warn' : ''}"><i style="width:${clamp(runElapsed() / r.goal * 100, 0, 100)}%"></i></div>
+    <div class="small" style="margin-top:6px;font-weight:600;color:${paused ? 'var(--sub)' : pace >= 0 ? 'var(--good)' : 'var(--warn)'}">${paused ? 'paused. the clock is frozen.' : Math.abs(pace) < 0.5 ? 'right on pace' : pace > 0 ? `${fmtDur(Math.round(pace))} ahead` : `${fmtDur(Math.round(-pace))} behind`}</div>`;
+  if (t && it) {
+    const l = lastTime(t), b = bestTime(t);
+    h += `<div class="sep"></div><div class="small muted">NOW</div><div class="big">${esc(t.title)}</div>
+      <div class="small muted">${fmtDur(ce)} in · ${l != null ? `last ${fmtDur(l)}${b != null && b < l ? ` · best ${fmtDur(b)}` : ''}` : `first time · guess ${fmtDur(t.est)}`}</div>`;
+    if (UI.stuck) h += `<div class="note"><b>Tiny first step:</b> ${esc(UI.stuck)}</div>`;
+    if (!paused && ce >= Math.max(it.target * 1.5, it.target + 5)) {
+      const n = pickNudge('slip', `rslip:${r.id}:${r.cur}:${ce >= it.target * 2 ? 2 : 1}`, { t: shortName(t.title), e: fmtDur(it.target), a: fmtDur(ce), o: fmtDur(ce - it.target) });
+      h += `<div class="callout nudge ${n.type}"><div class="kind">${TYPE_LABEL[n.type]}</div><b>${esc(n.text)}</b>
+        <div class="row" style="margin-top:8px"><button class="btn sm" data-act="rSkip">Skip to next</button><button class="btn sm" data-act="rStuck">Tiny step</button><button class="btn sm" data-act="rPause">Pause</button></div></div>`;
+    }
+    h += `<button class="btn pri wide" style="margin-top:12px;min-height:60px;font-size:20px" data-act="rNext">${paused ? 'Resume first' : r.items.filter(x => x.st === 'todo').length > 1 ? 'Done ✓ next' : 'Done ✓ finish'}</button>
+      <div class="row split" style="margin-top:8px"><button class="btn ${paused ? 'pri' : ''}" data-act="${paused ? 'rResume' : 'rPause'}">${paused ? 'Resume' : 'Pause'}</button><button class="btn" data-act="rStuck">I'm stuck</button></div>`;
+  }
+  const rest = r.items.map((x, i) => ({ x, i, t: runTask(i) })).filter(o => o.i !== r.cur && o.t);
+  if (rest.length) h += `<ul class="list" style="margin-top:10px">${rest.map(o => `<li><div class="grow ${o.x.st === 'todo' ? '' : 'muted'}">${o.x.st === 'done' ? '✓ ' : o.x.st === 'skipped' ? '↷ ' : ''}${esc(o.t.title)}</div><span class="small muted">${o.x.st === 'done' ? fmtDur(Math.max(1, Math.round(o.x.split))) : 'beat ' + fmtDur(o.x.target)}</span></li>`).join('')}</ul>`;
+  h += `<div class="row split" style="margin-top:8px"><button class="btn sm" data-act="rSkip">Skip this one</button><button class="btn sm" data-act="rEnd">End run</button></div></div>`;
+  return h;
+}
+function runResultCard() {
+  const r = UI.runResult;
+  return `<div class="card"><h2>Run finished · ${fmtDur(Math.max(1, Math.round(r.total)))}</h2><div class="big" style="color:${r.win ? 'var(--good)' : 'inherit'}">${esc(r.head)}</div>
+    ${r.lines.map(l => `<div style="padding:6px 0;border-top:1px solid var(--line)">${l.pb ? '<span class="pill good">new best</span> ' : ''}${esc(l.txt)}</div>`).join('')}
+    ${r.why ? `<div class="note warn small">${esc(r.why)}</div>` : ''}
+    <button class="btn sm" style="margin-top:8px" data-act="rClear">Got it</button></div>`;
+}
+function runSuggestCard() {
+  const sg = suggestRun(); if (!sg) return '';
+  const names = sg.ids.map(id => shortName(S.tasks.find(t => t.id === id).title));
+  const list = names.length === 2 ? names.join(' + ') : names.slice(0, -1).join(', ') + ' + ' + names[names.length - 1];
+  const n = pickNudge('run', `run:${sg.ids.join(',')}`, { list, m: fmtDur(sg.sum), by: fmtClock(sg.by), avail: fmtDur(sg.avail), why: sg.why });
+  return `<div class="card nudge ${n.type}"><div class="kind">beat the clock</div><div class="big">${esc(n.text)}</div>
+    <div class="small muted" style="margin-top:4px">target = your last time on each one</div>
+    <div class="row split" style="margin-top:10px"><button class="btn pri" data-act="runSuggested" data-ids="${sg.ids.join(',')}">Start run · beat ${fmtClock(sg.by)}</button></div>
+    <div class="row split" style="margin-top:8px"><button class="btn sm" data-act="runBuild" data-ids="${sg.ids.join(',')}">Change what's in it</button></div></div>`;
+}
+
 function startTask(id) {
   const t = S.tasks.find(x => x.id === id); if (!t) return;
   const { min } = L();
+  if (S.run) {
+    if (!S.run.items.some(x => x.id === id)) { S.run.items.push({ id, target: runTarget(t), split: null, st: 'todo' }); if (S.run.src !== 'clock') S.run.goal += runTarget(t); save(); toast(`${shortName(t.title)} added to your run.`); }
+    setTab('now'); return;
+  }
   if (min >= stopMin() && !UI.pastStopOk) {
     openSheet(`<h3>It's past your stop time.</h3><p>${esc(t.title)} can wait until tomorrow. Starting it now is borrowing from tomorrow's sleep.</p>
       <div class="stack"><button class="btn pri wide" data-act="close">Leave it for tomorrow</button>
@@ -910,11 +1084,13 @@ function finishActive(how) {
   if (t.kind === 'side') { if (a >= 1) logSide(a); }
   if (how === 'done') {
     t.status = 'done'; t.doneAt = Date.now(); t.doneDay = L().T; t.actual = Math.round(a);
+    let lr = null;
     if (t.kind === 'side') { t.title = 'Side job'; }
-    else learn(t, a);
+    else lr = learn(t, a);
     const e = act.est0, diff = Math.round(e - a), A = fmtDur(Math.max(1, a)), E = fmtDur(e), name = shortName(t.title);
     let msg;
-    if (t.kind === 'side') msg = vary('doneSide', ['logged {a} of side job.', 'side job: {a} down.', '{a} of side job in the books.'], { a: A });
+    if (t.kind !== 'side' && a >= 0.5) msg = vsLine(name, Math.max(1, Math.round(a)), lr);
+    else if (t.kind === 'side') msg = vary('doneSide', ['logged {a} of side job.', 'side job: {a} down.', '{a} of side job in the books.'], { a: A });
     else if (diff >= 2) msg = vary('doneFast', ['{t} done in {a}. faster than you guessed.', '{t} done in {a}. {d} under your guess.', '{t}: {a}. you beat {e}.', 'done. {t} took {a} and you planned {e}.'], { t: name, a: A, e: E, d: fmtDur(diff) });
     else if (diff <= -3) msg = vary('doneSlow', ['{t} done in {a}. {d} longer than guessed. next guess will be closer.', '{t} finished. {a} vs {e} guessed. noted.', '{t} done. took {a}. I\'ll guess higher next time.'], { t: name, a: A, e: E, d: fmtDur(-diff) });
     else msg = vary('doneOn', ['{t} done in {a}. right on your guess.', '{t} done. {a}. basically spot on.', '{t}: {a}. exactly what you planned.'], { t: name, a: A });
@@ -1061,8 +1237,10 @@ function viewNow() {
       <p class="muted small">A text is drafted. You just hit send.</p>
       <div class="row split"><button class="btn pri" data-act="compose" data-id="${w.id}" data-kind="${over ? 'overdue' : 'nudge'}">See the text</button><button class="btn" data-act="wDone" data-id="${w.id}">They did it</button></div></div>`;
   }
+  if (UI.runResult && !S.run) h += runResultCard();
+  if (S.run) h += runCard();
   // active timer
-  const t = activeTask();
+  const t = activeTask(); const busy = t || S.run;
   if (t) {
     const a = elapsedMin(), e = S.active.est, e0 = S.active.est0, left = e - a, over = left < 0;
     const secs = Math.abs(Math.round(left * 60)); const mm = Math.floor(secs / 60), ss = secs % 60;
@@ -1088,28 +1266,29 @@ function viewNow() {
     <button class="mic" data-act="mic" id="micbtn" aria-label="Talk"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button></div>
     <button class="btn pri wide" style="margin-top:10px" data-act="go">Go</button></div>`;
   // quick task card
-  if (UI.quick && !t) {
+  if (UI.quick && !busy) {
     const q = S.tasks.find(x => x.id === UI.quick);
     if (q && q.status === 'open') h += `<div class="card"><h2>Ready</h2><div class="big">${esc(q.title)}</div>
       <div class="row" style="margin:10px 0"><button class="btn sm" data-act="adj" data-id="${q.id}" data-m="-5">−5</button>
-      <div style="flex:1;text-align:center"><div class="timer" style="font-size:44px;margin:0">${q.est}:00</div><div class="small muted">${esc(q.estSrc)}</div></div>
+      <div style="flex:1;text-align:center"><div class="timer" style="font-size:44px;margin:0">${q.est}:00</div><div class="small muted">${lastTime(q) != null ? `last time ${fmtDur(lastTime(q))}${bestTime(q) != null && bestTime(q) < lastTime(q) ? ' · best ' + fmtDur(bestTime(q)) : ''} · beat it` : esc(q.estSrc)}</div></div>
       <button class="btn sm" data-act="adj" data-id="${q.id}" data-m="5">+5</button></div>
       <button class="btn pri wide" data-act="start" data-id="${q.id}">Start · ${fmtDur(q.est)}</button>
       <div class="row split" style="margin-top:8px"><button class="btn sm" data-act="stuckPre" data-id="${q.id}">I can't start</button><button class="btn sm" data-act="dismissQuick">Not now. keep it on the list</button></div>
       ${UI.stuckPre ? `<div class="note"><b>Tiny first step:</b> ${esc(UI.stuckPre)}<br><span class="small muted">Do just that. Then hit start.</span></div>` : ''}</div>`;
   }
   // brain dump summary
-  if (UI.dump && !t) {
+  if (UI.dump && !busy) {
     const tri = triage(); const ids = new Set(UI.dump);
     const c = k => tri[k].filter(x => ids.has(x.t.id)).length;
     const first = tri.today[0];
     h += `<div class="card"><h2>Sorted</h2><div class="big">Got ${UI.dump.length} things. ${c('today')} today, ${c('later')} can wait, ${c('drop')} could go.</div>
       ${first ? `<p>Start with <b>${esc(first.t.title)}</b> (${fmtDur(first.t.est)}).</p>` : ''}
-      <div class="row split">${first ? `<button class="btn pri" data-act="start" data-id="${first.t.id}">Start it</button>` : ''}<button class="btn" data-act="tab" data-tab="plan">See the list</button></div></div>`;
+      <div class="row split">${first ? `<button class="btn pri" data-act="start" data-id="${first.t.id}">Start it</button>` : ''}<button class="btn" data-act="tab" data-tab="plan">See the list</button></div>
+      ${suggestRun() ? `<button class="btn wide" style="margin-top:8px" data-act="runBuild">Make it a run · beat the clock</button>` : ''}</div>`;
   }
-  if (!t && !UI.quick && !UI.dump) h += nextCard();
+  if (!busy && !UI.quick && !UI.dump) h += nextCard();
   // today glance
-  const tri = triage(); tri.today = tri.today.filter(x => !t || x.t.id !== t.id);
+  const tri = triage(); tri.today = tri.today.filter(x => (!t || x.t.id !== t.id) && !(S.run && S.run.items.some(y => y.id === x.t.id)));
   if (tri.today.length && !UI.dump) {
     h += `<div class="card"><h2>Today · ${fmtDur(tri.used)} of stuff</h2><ul class="list">${tri.today.slice(0, 5).map(x => taskRow(x.t, x.why)).join('')}</ul>
       ${tri.today.length > 5 ? `<a href="#" data-act="tab" data-tab="plan" class="small">+${tri.today.length - 5} more</a>` : ''}</div>`;
@@ -1146,6 +1325,7 @@ function nextCard() {
     if (u.dueTime != null && u.due === T && min > u.dueTime) { x = y; sit = 'late'; vars = { t: nm, time: fmtClock(u.dueTime), now: fmtClock(min), m: fmtDur(u.est) }; extra = 'late'; break; }
     if (u.dueTime != null && u.due === T && min >= startBy(u) - 20) { x = y; sit = 'deadline'; vars = { t: nm, time: fmtClock(u.dueTime), by: fmtClock(startBy(u)), m: fmtDur(u.est) }; if (min > startBy(u)) extra = 'tight'; break; }
   }
+  if (sit === 'next') { const rc = runSuggestCard(); if (rc) return rc; }
   const t = x.t; const ctx = `${sit}:${t.id}`;
   vars = vars || { t: shortName(t.title), m: fmtDur(t.est) };
   const n = pickNudge(sit, ctx, vars);
@@ -1175,6 +1355,7 @@ function viewPlan() {
     if (lp.wait.length) h += `<div class="note warn">Won't fit before you leave: ${lp.wait.map(t => esc(shortName(t.title))).join(', ')}. ${lp.wait.length > 1 ? 'Those happen' : 'That happens'} after.</div>`;
     h += `<button class="btn sm" data-act="clearLeave" style="margin-top:8px">Clear leave time</button></div>`;
   }
+  if (!S.run && openTasks().length) h += `<button class="btn pri wide" style="margin-bottom:12px" data-act="runBuild">Start a run · beat the clock</button>`;
   h += `<div class="card"><h2>Has to happen today</h2>${tri.today.length ? `<ul class="list">${tri.today.map(x => taskRow(x.t, x.why + (x.fits ? '' : ' · won\'t fit tonight'))).join('')}</ul>` : '<p class="muted">Nothing has to happen today. That\'s real.</p>'}</div>`;
   h += `<div class="card"><h2>Can wait</h2>${tri.later.length ? `<ul class="list">${tri.later.map(x => taskRow(x.t, x.why)).join('')}</ul>` : '<p class="muted">Nothing here.</p>'}</div>`;
   if (tri.drop.length) h += `<div class="card"><h2>Could drop</h2><p class="small muted">Be honest. Would anything bad happen if these just didn't?</p><ul class="list">${tri.drop.map(x => `<li><div class="grow"><div class="t">${esc(x.t.title)}</div><div class="small muted">${esc(x.why)}</div></div><button class="btn sm bad" data-act="drop" data-id="${x.t.id}">Drop</button><button class="btn sm" data-act="pin" data-pin="later" data-id="${x.t.id}">Keep</button></li>`).join('')}</ul></div>`;
@@ -1273,6 +1454,13 @@ function viewRecap() {
     }
     h += `<button class="btn pri wide" style="margin-top:10px" data-act="lockRecap">Lock it in</button></div>`;
   }
+  const runs = (S.runsLog || []).filter(x => x.day === T && x.n); const bests = (S.bestLog || []).filter(x => x.day === T);
+  if (runs.length || bests.length) {
+    const won = runs.filter(x => x.diff >= 0.5).length;
+    h += `<div class="card"><h2>Against yourself</h2>${runs.length ? `<div class="big">${runs.length} run${runs.length > 1 ? 's' : ''}. beat the clock on ${won}.</div>` : ''}
+      ${runs.map(x => `<div class="small" style="padding:3px 0">${x.n} thing${x.n > 1 ? 's' : ''} in ${fmtDur(Math.max(1, Math.round(x.total)))} · ${x.diff >= 0.5 ? `<span style="color:var(--good)">beat it by ${fmtDur(Math.round(x.diff))}</span>` : x.diff > -0.5 ? 'tied' : `missed by ${fmtDur(Math.round(-x.diff))}`}</div>`).join('')}
+      ${bests.length ? `<div style="margin-top:8px">${bests.map(b => `<span class="pill good">new best</span> ${esc(b.title)} ${fmtDur(b.min)} <span class="muted small">(was ${fmtDur(b.prev)})</span>`).join('<br>')}</div>` : ''}</div>`;
+  }
   const st = r.side; if (st) h += `<div class="card"><h2>Side job</h2><div class="big">${fmtDur(st.logged)} of ${fmtDur(st.owed)} this week</div><div class="note ${st.level === 'good' ? 'good' : st.level}">${esc(st.msg)}</div></div>`;
   const waits = S.waiting.filter(w => w.status === 'open');
   if (waits.length) h += `<div class="card"><h2>Waiting on</h2><ul class="list">${waits.map(w => `<li><div class="grow">${esc(w.person)} · ${esc(w.what)}</div><span class="small ${w.due && w.due < T ? '' : 'muted'}">${w.due ? (w.due < T ? 'overdue' : 'due ' + dayLabel(w.due)) : ''}</span></li>`).join('')}</ul></div>`;
@@ -1286,6 +1474,8 @@ function recapText() {
   const left = S.recapDone[T] ? moved : r.notDone;
   if (left.length) s += ` didn't get to ${left.map(t => shortName(t.title)).join(', ')}.`;
   if (S.recapDone[T] && moved.length) s += ` moved to ${moved.map(t => `${dayLabel(t.slot.day)} ${fmtClock(t.slot.min)}`)[0]}${moved.length > 1 ? ' and after' : ''}.`;
+  const runsT = (S.runsLog || []).filter(x => x.day === T && x.n); if (runsT.length) s += ` ${runsT.length} run${runsT.length > 1 ? 's' : ''}, beat the clock on ${runsT.filter(x => x.diff >= 0.5).length}.`;
+  const bT = (S.bestLog || []).filter(x => x.day === T); if (bT.length) s += ` new best on ${bT.map(b => b.title).join(', ')}.`;
   if (st) s += ` side job ${fmtDur(st.logged)} of ${fmtDur(st.owed)} this week.`;
   return s;
 }
@@ -1421,6 +1611,18 @@ document.addEventListener('click', async e => {
     case 'moveActive': nudgeActed(); finishActive('move'); closeSheet(); render(); break;
     case 'taskMenu': taskMenu(id); break;
     case 'mSave': { const t = S.tasks.find(x => x.id === id); t.title = $('#mTitle').value.trim() || t.title; const m = +$('#mEst').value; if (m > 0) { t.est = t.est0 = m; t.estSrc = 'you set it'; } save(); closeSheet(); render(); break; }
+    case 'runSuggested': startRun(b.dataset.ids.split(',')); break;
+    case 'runBuild': runSheet(b.dataset.ids ? b.dataset.ids.split(',') : null); break;
+    case 'runGo': { const ids = [...document.querySelectorAll('.runck:checked')].map(c => c.value); if (!ids.length) { toast('pick at least one.'); break; }
+      const bv = $('#runBy').value; let by = null; if (bv) { const [hh, mm] = bv.split(':').map(Number); by = hh * 60 + mm; if (by < 240) by += 1440; }
+      closeSheet(); startRun(ids, by); break; }
+    case 'rNext': if (S.run && !S.run.pausedAt) { nudgeActed(); runNext('done'); render(); } else if (S.run) toast('tap resume first.'); break;
+    case 'rSkip': if (S.run) { runNext('skip'); render(); } break;
+    case 'rPause': if (S.run && !S.run.pausedAt) { S.run.pausedAt = Date.now(); save(); toast(vary('pause', ['paused. kid first. the clock is frozen.', 'clock\'s frozen. go handle it.', 'paused. this won\'t count against you.', 'paused. come back when you can.'])); render(); } break;
+    case 'rResume': if (S.run && S.run.pausedAt) { const d = Date.now() - S.run.pausedAt; S.run.start += d; S.run.itemStart += d; S.run.pausedAt = null; save(); toast(vary('resume', ['back on. clock\'s running.', 'resumed. pick it back up.', 'go. clock\'s live again.'])); render(); } break;
+    case 'rStuck': if (S.run) { UI.stuck = firstStep(runTask(S.run.cur)); save(); render(); } break;
+    case 'rEnd': if (S.run) { finishRun(true); render(); } break;
+    case 'rClear': UI.runResult = null; render(); break;
     case 'undo': {
       const o = JSON.parse(UI.undo.snap); S.tasks = o.tasks; S.waiting = o.waiting; S.active = o.active;
       UI.undo = null; UI.asks = []; UI.quick = null; UI.dump = null; save(); scheduleLocalAlert(); toast('undone. back how it was.'); render(); break;
@@ -1534,6 +1736,7 @@ document.addEventListener('input', e => {
   }
 });
 document.addEventListener('change', e => {
+  if (e.target.classList && e.target.classList.contains('runck')) updRunTot();
   if (e.target.id === 'importFile' && e.target.files[0]) {
     const r = new FileReader(); r.onload = () => { try { S = Object.assign(defaults(), JSON.parse(r.result)); save(); closeSheet(); render(); toast('restored.'); } catch (er) { toast('that file didn\'t look like a backup.'); } };
     r.readAsText(e.target.files[0]);
@@ -1574,6 +1777,10 @@ function downloadIcs(title, ms, desc, url) {
 /* ---------------- loop ---------------- */
 function tick() {
   autoRecapMissedDays();
+  if (UI.tab === 'now' && S.run && !$('#sheetbg').classList.contains('show')) {
+    if (document.activeElement && /TEXTAREA|INPUT/.test(document.activeElement.tagName)) return;
+    const y = window.scrollY; render(); window.scrollTo(0, y); return;
+  }
   if (UI.tab === 'now' && S.active && !$('#sheetbg').classList.contains('show')) {
     const a = elapsedMin(), e = S.active.est, left = e - a, el = $('#tmr');
     const slipNow = a >= Math.max(S.active.est0 * 1.5, S.active.est0 + 5);
@@ -1589,7 +1796,7 @@ function tick() {
   }
 }
 setInterval(tick, 1000);
-setInterval(() => { if (!S.active && !$('#sheetbg').classList.contains('show') && !(document.activeElement && /TEXTAREA|INPUT/.test(document.activeElement.tagName))) render(); }, 30000);
+setInterval(() => { if (!S.active && !S.run && !$('#sheetbg').classList.contains('show') && !(document.activeElement && /TEXTAREA|INPUT/.test(document.activeElement.tagName))) render(); }, 30000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { autoRecapMissedDays(); render(); scheduleLocalAlert(); } });
 
 autoRecapMissedDays();
