@@ -192,6 +192,12 @@ input[type=time],input[type=datetime-local],input[type=number],input[type=date]{
 .mini .ic{width:17px;height:17px}
 .blk.fixed{background:var(--gold-soft)}.blk.fixed .cat .ic{color:var(--gold)}
 .blk.quest{background:var(--sage)}
+.blk.cal{background:var(--chip);border:1px dashed var(--line)}.blk.cal .cat .ic{color:var(--sub)}
+.toggle{width:46px;height:28px;flex:none;border-radius:999px;background:var(--chip);position:relative;border:1px solid var(--line)}
+.toggle i{position:absolute;top:2px;left:2px;width:22px;height:22px;border-radius:50%;background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.2);transition:left .2s}
+.toggle.on{background:var(--acc);border-color:var(--acc)}.toggle.on i{left:20px}
+.steps{margin:6px 0 10px;padding-left:20px;font-size:14px;line-height:1.5}
+details{padding:6px 0;border-top:1px solid var(--line)}
 .c-laundry{background:var(--t-laundry)}.c-kitchen{background:var(--t-kitchen)}.c-clean{background:var(--t-clean)}.c-kid{background:var(--t-kid)}.c-errands{background:var(--t-errands)}.c-admin{background:var(--t-admin)}.c-work{background:var(--t-work)}.c-self{background:var(--t-self)}
 .blk .play{background:var(--card)}
 .free{flex:1;border-radius:14px;padding:8px 12px;font-size:13px;color:var(--sub);background:repeating-linear-gradient(135deg,transparent 0 8px,var(--chip) 8px 9px);border:1px dashed var(--line)}
@@ -721,7 +727,8 @@ function triage() {
     else { b = 'later'; why = t.due ? `due ${dayLabel(t.due)}${t.dueTime != null ? ' by ' + fmtClock(t.dueTime) : ''}` : 'no deadline'; }
     (b === 'today' ? today : b === 'drop' ? drop : later).push({ t, why });
   }
-  const sideToday = planSide().blocks.filter(b => b.day === T).reduce((a, b) => a + (b.end - Math.max(b.start, min)), 0);
+  const sideToday = planSide().blocks.filter(b => b.day === T).reduce((a, b) => a + (b.end - Math.max(b.start, min)), 0)
+    + calBusy(T).reduce((a, b) => a + Math.max(0, Math.min(b[1], stopMin()) - Math.max(b[0], min)), 0);
   const cap = Math.max(0, Math.round((stopMin() - min - Math.max(0, sideToday)) * (slammed ? 0.6 : 0.8)));
   const timed = x => x.t.slot && x.t.slot.day <= T ? x.t.slot.min : (x.t.dueTime != null && x.t.due && x.t.due <= T ? startBy(x.t) : null);
   const score = x => timed(x) != null ? timed(x) : 1e6
@@ -764,11 +771,71 @@ function questNeed(q) {
   const leftWeek = days.filter(d => d >= T).length, toDue = Math.round((fromKey(q.due) - fromKey(T)) / 864e5) + 1;
   return Math.min(rem, Math.ceil(rem * leftWeek / toDue / 15) * 15);
 }
+/* ---------------- imported calendars (.ics): read-only, blocked time ---------------- */
+function icsDate(v, params) {
+  const m = v.match(/^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})?(Z)?)?$/); if (!m) return null;
+  const allDay = !m[4] || /VALUE=DATE(?!-)/.test(params || '') && !m[4];
+  if (!m[4]) return { ms: new Date(+m[1], +m[2] - 1, +m[3]).getTime(), allDay: true };
+  const args = [+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +(m[6] || 0)];
+  return { ms: m[7] ? Date.UTC(...args) : new Date(...args).getTime(), allDay: false };
+}
+function parseICS(text) {
+  const lines = text.replace(/\r\n[ \t]/g, '').replace(/\n[ \t]/g, '').split(/\r?\n/);
+  const evs = []; let cur = null; let calName = null;
+  const now = Date.now(), from = now - 864e5, to = now + 62 * 864e5;
+  for (const ln of lines) {
+    if (ln === 'BEGIN:VEVENT') { cur = { ex: [] }; continue; }
+    if (ln.startsWith('X-WR-CALNAME:')) calName = ln.slice(13).trim();
+    if (!cur) continue;
+    if (ln === 'END:VEVENT') { evs.push(cur); cur = null; continue; }
+    const i = ln.indexOf(':'); if (i < 0) continue;
+    const head = ln.slice(0, i), val = ln.slice(i + 1); const [name, ...ps] = head.split(';'); const params = ps.join(';');
+    if (name === 'DTSTART') cur.start = icsDate(val.trim(), params);
+    else if (name === 'DTEND') cur.end = icsDate(val.trim(), params);
+    else if (name === 'DURATION') { const d = val.match(/P(?:(\d+)D)?T?(?:(\d+)H)?(?:(\d+)M)?/); if (d) cur.dur = ((+d[1] || 0) * 1440 + (+d[2] || 0) * 60 + (+d[3] || 0)) * 60000; }
+    else if (name === 'SUMMARY') cur.title = val.replace(/\\,/g, ',').replace(/\;/g, ';').replace(/\\n/g, ' ').trim();
+    else if (name === 'RRULE') cur.rrule = val;
+    else if (name === 'EXDATE') val.split(',').forEach(x => { const d = icsDate(x.trim(), params); if (d) cur.ex.push(d.ms); });
+    else if (name === 'STATUS') cur.status = val.trim();
+    else if (name === 'TRANSP') cur.transp = val.trim();
+  }
+  const out = [];
+  for (const e of evs) {
+    if (!e.start || e.status === 'CANCELLED' || e.transp === 'TRANSPARENT') continue;
+    const len = e.end ? e.end.ms - e.start.ms : e.dur || (e.start.allDay ? 864e5 : 3600e3);
+    const push = ms => { if (ms + len >= from && ms <= to && !e.ex.some(x => Math.abs(x - ms) < 60000)) out.push({ s: ms, e: ms + len, title: e.title || 'Busy', allDay: e.start.allDay }); };
+    if (!e.rrule) { push(e.start.ms); continue; }
+    const r = Object.fromEntries(e.rrule.split(';').map(kv => kv.split('=')));
+    const freq = r.FREQ, iv = +(r.INTERVAL || 1), count = r.COUNT ? +r.COUNT : Infinity, until = r.UNTIL ? (icsDate(r.UNTIL) || {}).ms : Infinity;
+    const byday = r.BYDAY ? r.BYDAY.split(',').map(x => ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'].indexOf(x.slice(-2))) : null;
+    const st = new Date(e.start.ms); let n = 0;
+    for (let k = 0; k < 800 && n < count; k++) {
+      let cands = [];
+      if (freq === 'DAILY') { const d = new Date(st); d.setDate(st.getDate() + k * iv); cands = [d]; }
+      else if (freq === 'WEEKLY') { const wk = new Date(st); wk.setDate(st.getDate() - st.getDay() + k * 7 * iv); cands = (byday || [st.getDay()]).map(dw => { const d = new Date(wk); d.setDate(wk.getDate() + dw); d.setHours(st.getHours(), st.getMinutes(), 0, 0); return d; }).sort((a, b) => a - b); }
+      else if (freq === 'MONTHLY') { const d = new Date(st); d.setMonth(st.getMonth() + k * iv); cands = [d]; }
+      else if (freq === 'YEARLY') { const d = new Date(st); d.setFullYear(st.getFullYear() + k * iv); cands = [d]; }
+      else break;
+      let past = false;
+      for (const d of cands) { const ms = d.getTime(); if (ms < e.start.ms) continue; if (ms > until || ms > to) { past = true; break; } n++; if (n > count) break; push(ms); }
+      if (past) break;
+    }
+  }
+  return { name: calName, events: out.sort((a, b) => a.s - b.s) };
+}
+function calEvents() { return (S.cals || []).filter(c => c.on).flatMap(c => c.events.map(e => Object.assign({ cal: c.name }, e))); }
+function calBusy(k) { // logical-day minutes [start, end, title]
+  const base = msAt(k, 0); const out = [];
+  for (const e of calEvents()) { if (e.allDay) continue; const a = (e.s - base) / 60000, b = (e.e - base) / 60000; if (b <= 240 || a >= 1680) continue; out.push([Math.max(240, Math.round(a)), Math.min(1680, Math.round(b)), e.title, e.cal]); }
+  return out.sort((x, y) => x[0] - y[0]);
+}
+function calAllDay(k) { const a = msAt(k, 0), b = msAt(k, 1440); return calEvents().filter(e => e.allDay && e.s < b && e.e > a); }
 function sideWindows(k, clipMin) {
   if (S.side.dayOff[k]) return [];
   const wd = fromKey(k).getDay();
   let ws = (S.side.avail[wd] || []).map(w => w.slice()).sort((a, b) => a[0] - b[0]);
   if (clipMin != null) ws = ws.map(w => [Math.max(w[0], clipMin), w[1]]).filter(w => w[1] - w[0] >= 15);
+  ws = subtract(ws, calBusy(k).map(b => [b[0], b[1]])).filter(w => w[1] - w[0] >= 15);
   if (isSlammed(k) && wd >= 1 && wd <= 5) { let cap = 45; ws = ws.map(w => { const take = Math.min(cap, w[1] - w[0]); cap -= take; return [w[0], w[0] + take]; }).filter(w => w[1] > w[0]); }
   return ws;
 }
@@ -867,7 +934,8 @@ function nextFree(est, fromDay) {
   for (let i = 0; i < 2; i++) {
     const d = keyPlus(start, i);
     const busy = side.filter(b => b.day === d).map(b => [b.start, b.end])
-      .concat(S.tasks.filter(t => t.status === 'open' && t.slot && t.slot.day === d).map(t => [t.slot.min, t.slot.min + t.est]));
+      .concat(S.tasks.filter(t => t.status === 'open' && t.slot && t.slot.day === d).map(t => [t.slot.min, t.slot.min + t.est]))
+      .concat(calBusy(d).map(b => [b[0], b[1]]));
     const gap = subtract(personalWindows(d), busy).find(([s, e]) => e - s >= est);
     if (gap) return { day: d, min: gap[0] };
   }
@@ -891,7 +959,7 @@ function autoLink(t, batch) {
 let schedMemo = { k: null, v: null };
 function buildSchedule() {
   const { T, min } = L();
-  const key = `${min}|${JSON.stringify(S.tasks.map(t => [t.id, t.status, t.est, t.qty, t.slot, t.after, t.pin, t.due, t.dueTime]))}|${JSON.stringify(S.side)}|${JSON.stringify(S.quests)}|${S.set.stop}|${JSON.stringify(S.busyUntil)}|${JSON.stringify(S.leave)}|${!!S.run}|${S.active && S.active.id}`;
+  const key = `${min}|${JSON.stringify(S.tasks.map(t => [t.id, t.status, t.est, t.qty, t.slot, t.after, t.pin, t.due, t.dueTime]))}|${JSON.stringify(S.side)}|${JSON.stringify(S.quests)}|${S.set.stop}|${JSON.stringify(S.busyUntil)}|${JSON.stringify(S.leave)}|${(S.cals || []).map(c => c.id + c.on + c.events.length + c.imported).join()}|${!!S.run}|${S.active && S.active.id}`;
   if (schedMemo.k === key) return schedMemo.v;
   const tri = triage(); const pri = new Map();
   tri.today.forEach((x, i) => pri.set(x.t.id, i)); tri.later.forEach((x, i) => pri.set(x.t.id, 1000 + i));
@@ -907,6 +975,7 @@ function buildSchedule() {
     if (di === 0) { let st = Math.ceil((min + 1) / 5) * 5; if (S.busyUntil && S.busyUntil.day === T) st = Math.max(st, S.busyUntil.min); wins = st < stopMin() ? [[st, stopMin()]] : []; }
     else wins = personalWindows(d);
     const busy = [];
+    calBusy(d).forEach(b => { busy.push([b[0], b[1]]); ev.push({ type: 'cal', title: b[2], cal: b[3], start: b[0], end: b[1] }); });
     S.tasks.filter(t => t.status === 'open' && t.slot && t.slot.fixed && t.slot.day === d).forEach(t => { busy.push([t.slot.min, t.slot.min + t.est]); ev.push({ type: 'fixed', t, start: t.slot.min, end: t.slot.min + t.est }); });
     planSide().blocks.filter(b => b.day === d).forEach(b => { busy.push([b.start, b.end]); ev.push({ type: 'quest', b, start: b.start, end: b.end }); });
     if (di === 0 && S.leave && S.leave.day === T && S.leave.min > min) { busy.push([S.leave.min - 10, S.leave.min + 60]); ev.push({ type: 'leave', start: S.leave.min, end: S.leave.min + 60 }); }
@@ -1650,8 +1719,8 @@ function taskRow(t, why, extra = '') {
     <button class="btn sm" data-act="taskMenu" data-id="${t.id}" aria-label="More">···</button></li>`;
 }
 
-const TITLES = { now: 'Next Thing', plan: 'Plan', trophies: 'Trophies', you: 'You', recap: 'Evening recap', side: 'Side quests', wait: 'Waiting on' };
-const SUBPAGES = ['recap', 'side', 'wait'];
+const TITLES = { now: 'Next Thing', plan: 'Plan', trophies: 'Trophies', you: 'You', recap: 'Evening recap', side: 'Side quests', wait: 'Waiting on', cals: 'Calendars' };
+const SUBPAGES = ['recap', 'side', 'wait', 'cals'];
 let navInit = false;
 function render() {
   const { T, min } = L();
@@ -1667,7 +1736,7 @@ function render() {
   document.querySelectorAll('nav [data-tab]').forEach(b => { b.classList.toggle('on', b.dataset.tab === active); b.querySelector('.dot')?.remove(); });
   const youDot = S.waiting.some(w => w.status === 'open' && w.followAt <= Date.now()) || (min >= recapMin() && !S.recapDone[T]);
   if (youDot) $('nav [data-tab="you"]').insertAdjacentHTML('beforeend', '<span class="dot"></span>');
-  const fn = { now: viewHome, plan: viewPlan, trophies: viewTrophies, you: viewYou, wait: viewWait, side: viewSide, recap: viewRecap }[UI.tab] || viewHome;
+  const fn = { now: viewHome, plan: viewPlan, trophies: viewTrophies, you: viewYou, wait: viewWait, side: viewSide, recap: viewRecap, cals: viewCals }[UI.tab] || viewHome;
   $('#view').innerHTML = fn();
   for (const id of ['inp', 'sideInp', 'questInp']) { const el = $('#' + id); const d = getDraft(id); if (el && d && !el.value) el.value = d; }
   checkStop();
@@ -1708,6 +1777,8 @@ function viewHome() {
     const over = w.due && w.due < T;
     h += `<div class="alert ${over ? 'bad' : ''}">${ic('chat')}<div><b>${over ? `${esc(w.person)} is overdue` : `Nudge ${esc(w.person)}`}</b><br>${esc(w.what)}</div><button class="btn sm pri" data-act="compose" data-id="${w.id}" data-kind="${over ? 'overdue' : 'nudge'}">Text</button></div>`;
   }
+  { const soon = calBusy(T).find(b => b[0] > min - 1 && b[0] - min <= 60) || calBusy(T).find(b => b[0] <= min && b[1] > min);
+    if (soon) h += `<div class="alert">${ic('cal')}<div><b>${esc(soon[2])}</b><br>${soon[0] <= min ? `happening now · until ${fmtClock(soon[1])}` : `at ${fmtClock(soon[0])} · in ${fmtDur(soon[0] - min)}`}</div></div>`; }
   if (UI.runResult && !S.run) h += runResultCard();
   if (S.run) h += runCard();
   const t = activeTask(); const busy = t || S.run;
@@ -1813,6 +1884,7 @@ function viewSchedule() {
   const chain = day === T ? schedChain() : [];
   if (chain.length >= 2 && !S.run) h += `<button class="btn pri wide" style="margin-bottom:12px" data-act="runSuggested" data-ids="${chain.map(t => t.id).join(',')}" data-label="Next block">${ic('bolt')} Race the next ${chain.length} · beat ${fmtClock(min + chain.reduce((a, t) => a + runTotalTarget(t), 0))}</button>`;
   if (day === T && S.busyUntil && S.busyUntil.day === T && S.busyUntil.min > min) h += `<div class="alert">${ic('clock')}<div>Nothing before ${fmtClock(S.busyUntil.min)} today.</div><button class="btn sm" data-act="clearBusy">Clear</button></div>`;
+  const ad = calAllDay(day); if (ad.length) h += `<div class="chiprow" style="margin-top:-4px">${ad.map(e => `<span class="pill">${ic('cal')} ${esc(e.title)}</span>`).join('')}</div>`;
   if (!ev.length) h += `<div class="empty">${ic('cal')}<div>Nothing scheduled.<br><span class="muted">Tap + to add tasks.</span></div></div>`;
   h += `<div class="timeline">`; let prevEnd = null;
   for (const e of ev) {
@@ -1833,6 +1905,8 @@ function viewSchedule() {
     } else if (e.type === 'quest') {
       const q = S.quests.find(x => x.id === e.b.q) || { name: e.b.name };
       h += `<div class="tlrow"><div class="tt">${fmtClock(e.start)}</div><div class="blk quest" style="${ht}"><span class="cat">${qIcon(q)}</span><span class="bbody"><span class="t">${esc(e.b.name)}</span><span class="meta">${fmtClock(e.start)} – ${fmtClock(e.end)} · side quest</span></span></div></div>`;
+    } else if (e.type === 'cal') {
+      h += `<div class="tlrow"><div class="tt">${fmtClock(e.start)}</div><div class="blk cal" style="${ht}"><span class="cat">${ic('cal')}</span><span class="bbody"><span class="t">${esc(e.title)}</span><span class="meta">${fmtClock(e.start)} – ${fmtClock(e.end)} · ${esc(e.cal)}</span></span></div></div>`;
     } else if (e.type === 'leave') {
       h += `<div class="tlrow"><div class="tt">${fmtClock(e.start)}</div><div class="blk fixed"><span class="cat">${ic('door')}</span><span class="bbody"><span class="t">You leave</span><span class="meta">nothing scheduled for an hour after</span></span></div></div>`;
     }
@@ -2019,11 +2093,27 @@ function viewYou() {
   let h = `<div class="card menu">`;
   h += row('recap', 'moon', 'Evening recap', recapReady ? 'Ready now' : S.recapDone[T] ? 'Done for tonight' : `At ${fmtClock(recapMin())}`, recapReady ? '1' : '');
   h += row('side', 'flag', 'Side quests', qs.length ? qs.map(q => q.name).slice(0, 3).join(', ') : 'Weekly hours or one-off projects', '');
+  h += row('cals', 'cal', 'Calendars', (S.cals || []).length ? `${S.cals.filter(c => c.on).length} of ${S.cals.length} on · blocks time in Plan` : 'Optional. Import Google, Outlook or Apple', '');
   h += row('wait', 'chat', 'Waiting on', wOpen.length ? `${wOpen.length} open${wDue ? ` · ${wDue} need a nudge` : ''}` : 'Things you handed off', wDue ? String(wDue) : '');
   h += `</div><div class="card menu">`;
   h += `<button class="mrow" data-act="settings"><span class="wic">${ic('moon')}</span><span class="grow"><b>Stop time</b><span class="meta">${fmtClock(stopMin())} every night</span></span>${ic('next', 'chev')}</button>`;
   h += `<button class="mrow" data-act="settings"><span class="wic">${ic('gear')}</span><span class="grow"><b>Settings</b><span class="meta">Recap, sharing, alerts, backup</span></span>${ic('next', 'chev')}</button>`;
   h += `</div><p class="foot">Everything stays on this phone. No account, nothing sent anywhere.</p>`;
+  return h;
+}
+function viewCals() {
+  const cals = S.cals || []; let h = '';
+  h += `<div class="card"><p style="margin:0 0 10px">Import a calendar and its events show up in <b>Plan</b> as blocked time. Tasks and side quests get scheduled around them.</p>
+    <p class="small muted" style="margin:0 0 12px">Read-only and optional. The file stays on this phone and nothing is sent anywhere. Re-import when your calendar changes.</p>
+    <button class="btn pri wide" data-act="calImport">${ic('plus')} Import calendar file</button>
+    <input type="file" id="calFile" accept=".ics,text/calendar" style="display:none"></div>`;
+  if (cals.length) h += `<div class="card menu">${cals.map(c => { const up = c.events.filter(e => e.e > Date.now()).length; return `<div class="mrow"><span class="wic">${ic('cal')}</span><span class="grow"><b>${esc(c.name)}</b><span class="meta">${up} upcoming event${up === 1 ? '' : 's'} · imported ${msLabel(c.imported)}</span></span>
+    <button class="toggle ${c.on ? 'on' : ''}" data-act="calToggle" data-id="${c.id}" aria-label="On or off"><i></i></button><button class="mini" data-act="calDel" data-id="${c.id}" aria-label="Remove">${ic('x')}</button></div>`; }).join('')}</div>`;
+  h += `<div class="card"><h3 class="ser" style="margin-bottom:8px">How to get the file</h3>
+    <details><summary>Google Calendar</summary><ol class="steps"><li>On a computer, open calendar.google.com.</li><li>Settings (gear) → <b>Import &amp; export</b> → <b>Export</b>. A .zip downloads.</li><li>Open the zip (on iPhone: tap it in Files) and send the .ics for the calendar you want to your phone.</li><li>Here, tap <b>Import calendar file</b> and pick it.</li></ol></details>
+    <details><summary>Outlook / Microsoft 365</summary><ol class="steps"><li>Outlook on the web: Settings → Calendar → <b>Shared calendars</b> → Publish a calendar → copy the <b>ICS</b> link and open it in Safari to download the file.</li><li>Or Outlook on a computer: File → <b>Save Calendar</b>.</li><li>Here, tap <b>Import calendar file</b> and pick it.</li></ol></details>
+    <details><summary>Apple Calendar (iCloud)</summary><ol class="steps"><li>On a Mac, open Calendar and select a calendar in the sidebar.</li><li>File → Export → <b>Export…</b> and save the .ics (iPhone's Calendar app can't export).</li><li>AirDrop or save it to Files, then tap <b>Import calendar file</b> here.</li></ol></details>
+    <p class="small muted" style="margin:10px 0 0">You decide what comes in. Skip any calendar you want kept separate, like work.</p></div>`;
   return h;
 }
 function openAdd(prefill) {
@@ -2168,6 +2258,9 @@ document.addEventListener('click', async e => {
     case 'close': closeSheet(); render(); break;
     case 'obDone': S.set.stop = $('#obStop').value || S.set.stop; S.onboarded = true; save(); render(); $('#inp')?.focus(); break;
     case 'openAdd': openAdd(); break;
+    case 'calImport': $('#calFile').click(); break;
+    case 'calToggle': { const c = S.cals.find(x => x.id === id); c.on = !c.on; save(); render(); break; }
+    case 'calDel': if (confirm('Remove this calendar from the app? Your real calendar is not touched.')) { S.cals = S.cals.filter(x => x.id !== id); save(); render(); } break;
     case 'qa': { const t = addTask(b.dataset.v, { merge: true }); bumpAdd(t.title); delete t._merged; save(); const inSheet = UI.sheetKind === 'add'; if (inSheet) closeSheet(); toast(tq(t) > 1 ? `${t.title} ×${tq(t)}` : `Added ${t.title.toLowerCase()}`); render(); break; }
     case 'qaEdit': UI.qaEdit = !UI.qaEdit; if (UI.sheetKind === 'add') { UI.qaEdit = false; } render(); break;
     case 'qaHide': S.qaHidden = [...new Set([...(S.qaHidden || []), b.dataset.v.toLowerCase()])]; save(); render(); break;
@@ -2360,6 +2453,23 @@ document.addEventListener('input', e => {
 document.addEventListener('change', e => {
   if (e.target.id === 'depSel' && e.target.value) { const t = S.tasks.find(x => x.id === e.target.dataset.id); t.after = [...new Set([...(t.after || []), e.target.value])]; save(); taskMenu(t.id); return; }
   if (e.target.classList && e.target.classList.contains('runck')) updRunTot();
+  if (e.target.id === 'calFile' && e.target.files[0]) {
+    const f = e.target.files[0]; const r = new FileReader();
+    r.onload = () => {
+      try {
+        const res = parseICS(String(r.result));
+        if (!/BEGIN:VCALENDAR/.test(r.result)) throw 0;
+        S.cals = S.cals || [];
+        const name = res.name || f.name.replace(/\.ics$/i, '').replace(/[_-]+/g, ' ').replace(/@.*$/, '').trim() || 'Calendar';
+        let c = S.cals.find(x => x.name === name);
+        if (!c) { c = { id: uid(), name, on: true }; S.cals.push(c); }
+        c.events = res.events; c.imported = Date.now();
+        const up = res.events.filter(x => x.e > Date.now()).length;
+        save(); toast(`${name}: ${up} upcoming event${up === 1 ? '' : 's'} blocked off in Plan.`); render();
+      } catch (er) { toast('That file didn\'t look like a calendar (.ics).'); }
+    };
+    r.readAsText(f); e.target.value = ''; return;
+  }
   if (e.target.id === 'importFile' && e.target.files[0]) {
     const r = new FileReader(); r.onload = () => { try { S = Object.assign(defaults(), JSON.parse(r.result)); save(); closeSheet(); render(); toast('restored.'); } catch (er) { toast('that file didn\'t look like a backup.'); } };
     r.readAsText(e.target.files[0]);
