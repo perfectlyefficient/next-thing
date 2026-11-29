@@ -234,6 +234,7 @@ details{padding:6px 0;border-top:1px solid var(--line)}
 .tag .ic{width:16px;height:16px}
 .timer{font-variant-numeric:tabular-nums;font-size:60px;font-weight:600;letter-spacing:-.03em;line-height:1;margin:8px 0 12px}
 .timer.over{color:var(--warn)}
+.timer.paused{opacity:.45}
 .hud.ahead .timer{color:var(--good)}
 .hud.behind .bar>i{background:var(--warn)}
 .pace{display:inline-block;margin-top:10px;font-weight:700;font-size:14px;padding:5px 11px;border-radius:999px;background:var(--chip);color:var(--sub)}
@@ -544,6 +545,7 @@ function learn(task, actualMin, units = 1) {
   if (per < 0.5 || task.kind === 'side') return out;
   const k = recKey(task); const v = Math.max(1, Math.round(per));
   S.best = S.best || {}; S.bestLog = S.bestLog || []; S.recName = S.recName || {}; S.recCount = S.recCount || {};
+  out.rec = { k, v, prevBest: out.best, firstSet: S.recFirst && S.recFirst[k] != null ? false : true, day: L().T, units: Math.max(1, units) };
   S.recName[k] = recLabel(task); S.recFirst = S.recFirst || {}; if (S.recFirst[k] == null) S.recFirst[k] = v; S.recCount[k] = (S.recCount[k] || 0) + Math.max(1, units);
   if (out.best == null || v < out.best) { if (out.best != null) { out.newBest = true; S.bestLog.push({ day: L().T, title: recLabel(task), min: v, prev: out.best, key: k }); } S.best[k] = v; }
   S.hist[k] = (S.hist[k] || []).concat(v).slice(-8);
@@ -1484,11 +1486,11 @@ function runNext(how = 'done') {
   if (it && t) {
     if (how === 'done') {
       it.split = split; it.st = 'done';
-      const lr = learn(t, split, 1);
+      const lr = learn(t, split, 1); if (it.unit === 1) t.recs = []; if (lr.rec) t.recs = (t.recs || []).concat(lr.rec);
       const nm = shortName(t.title) + (it.of > 1 ? ` ${it.unit}/${it.of}` : '');
       it.msg = vsLine(nm, Math.max(1, Math.round(split)), lr); it.pb = lr.newBest;
       const left = tq(t) - 1;
-      if (left <= 0) { t.status = 'done'; t.doneAt = Date.now(); t.doneDay = L().T; t.actual = Math.round(r.items.filter(x => x.id === t.id && x.st === 'done').reduce((a, x) => a + x.split, 0)); }
+      if (left <= 0) { t.started = r.items.find(x => x.id === t.id) && r.start; t.status = 'done'; t.doneAt = Date.now(); t.doneDay = L().T; t.actual = Math.round(r.items.filter(x => x.id === t.id && x.st === 'done').reduce((a, x) => a + x.split, 0)); }
       else { const u = tu(t); t.qty = left; t.unit = u; t.est = t.est0 = Math.round(u * left); }
       toast((lr.newBest ? 'New record. ' : '') + it.msg);
     } else { it.st = 'skipped'; it.split = split; }
@@ -1635,11 +1637,11 @@ function startTask(id) {
     return;
   }
   if (S.active) finishActive('switch');
-  S.active = { id: t.id, start: Date.now(), est: t.est, est0: t.est, checked: false };
+  S.active = { id: t.id, start: Date.now(), est: t.est, est0: t.est, checked: false }; UI.justDone = null;
   t.status = 'open'; UI.quick = null; UI.dump = null; UI.stuck = null; nudgeActed();
   save(); scheduleLocalAlert(); setTab('now');
 }
-function elapsedMin() { return S.active ? (Date.now() - S.active.start) / 60000 : 0; }
+function elapsedMin() { return S.active ? ((S.active.pausedAt || Date.now()) - S.active.start) / 60000 : 0; }
 function activeTask() { return S.active && S.tasks.find(t => t.id === S.active.id); }
 function finishActive(how) {
   const t = activeTask(); const a = elapsedMin(); const act = S.active; S.active = null;
@@ -1648,7 +1650,7 @@ function finishActive(how) {
   if (how === 'done') {
     t.status = 'done'; t.doneAt = Date.now(); t.doneDay = L().T; t.actual = Math.round(a);
     let lr = null;
-    if (t.kind !== 'side') lr = learn(t, a, tq(t));
+    if (t.kind !== 'side') { lr = learn(t, a, tq(t)); t.recs = lr.rec ? [lr.rec] : []; } t.started = act.start;
     const e = act.est0, diff = Math.round(e - a), A = fmtDur(Math.max(1, a)), E = fmtDur(e), name = shortName(t.title);
     let msg;
     if (t.kind !== 'side' && a >= 0.5) msg = vsLine(name, Math.max(1, Math.round(a / tq(t))), lr, tq(t) > 1 ? `×${tq(t)}, ${fmtDur(a)} total` : null);
@@ -1656,7 +1658,7 @@ function finishActive(how) {
     else if (diff >= 2) msg = vary('doneFast', ['{t} done in {a}. faster than you guessed.', '{t} done in {a}. {d} under your guess.', '{t}: {a}. you beat {e}.', 'done. {t} took {a} and you planned {e}.'], { t: name, a: A, e: E, d: fmtDur(diff) });
     else if (diff <= -3) msg = vary('doneSlow', ['{t} done in {a}. {d} longer than guessed. next guess will be closer.', '{t} finished. {a} vs {e} guessed. noted.', '{t} done. took {a}. I\'ll guess higher next time.'], { t: name, a: A, e: E, d: fmtDur(-diff) });
     else msg = vary('doneOn', ['{t} done in {a}. right on your guess.', '{t} done. {a}. basically spot on.', '{t}: {a}. exactly what you planned.'], { t: name, a: A });
-    if (lr && lr.newBest) showTrophy(name, msg); else toast(msg); UI.lastDone = msg;
+    if (lr && lr.newBest) showTrophy(name, msg); else toast(msg); UI.lastDone = msg; UI.justDone = t.id;
   } else if (how === 'missed') {
     t.status = 'missed';
     toast(vary('missed', ['ok. {t} didn\'t happen. it\'s on tonight\'s list.', '{t} didn\'t happen. that\'s noted. it gets a slot tonight.', 'noted plainly: {t} didn\'t happen. it\'s not going anywhere.'], { t: shortName(t.title) }));
@@ -1669,7 +1671,7 @@ function finishActive(how) {
 }
 let alertTimer = null;
 function scheduleLocalAlert() {
-  clearTimeout(alertTimer); if (!S.active) return;
+  clearTimeout(alertTimer); if (!S.active || S.active.pausedAt) return;
   const ms = S.active.start + S.active.est * 60000 - Date.now();
   if (ms > 0 && ms < 6 * 3600e3) alertTimer = setTimeout(() => { notify('time\'s up', `${activeTask()?.title || 'your task'}: done, still working, or didn't happen?`); render(); }, ms);
 }
@@ -1679,6 +1681,48 @@ async function notify(title, body) {
     const reg = navigator.serviceWorker && await navigator.serviceWorker.getRegistration();
     if (reg) reg.showNotification(title, { body, icon: 'icon-192.png', tag: 'nt' }); else new Notification(title, { body });
   } catch (e) {}
+}
+
+/* ---------------- fix a finished time ---------------- */
+function editDoneSheet(id) {
+  const t = S.tasks.find(x => x.id === id); if (!t) return; UI.sheetKind = 'editdone';
+  const act = Math.max(1, Math.round(t.actual || t.est)); const end = new Date(t.doneAt || Date.now());
+  openSheet(`<div class="sheethead"><h3>Fix the time</h3><button class="iconbtn sm" data-act="close" aria-label="Close">${ic('x')}</button></div>
+    <p class="muted" style="margin:0 0 12px">${esc(dispTitle(t))} · marked done at ${fmtClock(end.getHours() * 60 + end.getMinutes())}</p>
+    <label class="lbl">How long did it actually take?</label>
+    <div class="row" style="flex-wrap:nowrap"><button class="round" data-act="edAdj" data-m="-5">−5</button><button class="round" data-act="edAdj" data-m="-1">−1</button>
+      <div style="flex:1;position:relative"><input id="edMin" type="number" inputmode="numeric" min="1" value="${act}" style="text-align:center;font-size:22px;font-weight:700"><span class="small muted" style="position:absolute;right:12px;top:14px">min</span></div>
+      <button class="round" data-act="edAdj" data-m="1">+1</button><button class="round" data-act="edAdj" data-m="5">+5</button></div>
+    <label class="lbl">Or: when did you actually finish?</label>
+    <input id="edEnd" type="time" value="${pad(end.getHours())}:${pad(end.getMinutes())}" data-start="${(t.doneAt || Date.now()) - act * 60000}">
+    <p class="small muted" style="margin:6px 0 0">${t.recs && t.recs.length ? 'Your times and records update to match.' : 'This one was not timed, so it does not count toward records.'}</p>
+    <button class="btn pri wide go" style="margin-top:14px" data-act="edSave" data-id="${t.id}">Save</button>
+    <button class="btn wide ghost" style="margin-top:6px" data-act="edUndo" data-id="${t.id}">I didn't actually finish it</button>`);
+}
+function rewriteRecords(t, newTotal) {
+  const recs = t.recs || []; if (!recs.length) return;
+  const units = recs.reduce((a, r) => a + (r.units || 1), 0); const per = Math.max(1, Math.round(newTotal / Math.max(1, units)));
+  const byK = {};
+  for (const r of recs) {
+    const h = S.hist[r.k] || []; const i = h.lastIndexOf(r.v); if (i >= 0) h[i] = per;
+    S.bestLog = (S.bestLog || []).filter(b => !(b.key === r.k && b.day === r.day && b.min === r.v));
+    (byK[r.k] = byK[r.k] || []).push(r);
+  }
+  for (const k of Object.keys(byK)) {
+    let best = byK[k][0].prevBest;
+    for (const r of byK[k]) { if (best != null && per < best) S.bestLog.push({ day: r.day, title: S.recName[k] || t.title, min: per, prev: best, key: k }); if (best == null || per < best) best = per; r.v = per; }
+    S.best[k] = best; if (byK[k][0].firstSet) S.recFirst[k] = per;
+  }
+}
+function removeRecords(t) {
+  for (const r of (t.recs || [])) {
+    const h = S.hist[r.k] || []; const i = h.lastIndexOf(r.v); if (i >= 0) h.splice(i, 1);
+    S.bestLog = (S.bestLog || []).filter(b => !(b.key === r.k && b.day === r.day && b.min === r.v));
+    if (S.recCount && S.recCount[r.k]) S.recCount[r.k] = Math.max(0, S.recCount[r.k] - (r.units || 1));
+  }
+  const first = (t.recs || [])[0];
+  if (first) { if (first.prevBest == null) { delete S.best[first.k]; if (first.firstSet) delete S.recFirst[first.k]; if (!S.hist[first.k] || !S.hist[first.k].length) delete S.recName[first.k]; } else S.best[first.k] = first.prevBest; }
+  t.recs = [];
 }
 
 /* ---------------- recap ---------------- */
@@ -1814,6 +1858,7 @@ function viewHome() {
       <label class="lbl">When do you want to stop for the night?</label>
       <div class="row"><input type="time" id="obStop" value="${S.set.stop}" style="flex:1"><button class="btn pri" data-act="obDone">Done</button></div></div>`;
   }
+  { const jd = UI.justDone && S.tasks.find(x => x.id === UI.justDone && x.status === 'done'); if (jd && !UI.undo) h += `<div class="card slim"><div class="row between"><div class="small"><b>${esc(jd.title)}</b> · ${fmtDur(jd.actual)}<br><span class="muted">Forgot to tap done right away?</span></div><button class="btn sm" data-act="editDone" data-id="${jd.id}">Fix time</button></div></div>`; }
   if (UI.undo) h += `<div class="card slim"><div class="row between"><div class="small">${UI.undo.lines.map(esc).join('<br>')}</div><button class="btn sm" data-act="undo">Undo</button></div></div>`;
   (UI.asks || []).forEach((a, i) => {
     const opts = a.ids.map(id => S.tasks.find(t => t.id === id)).filter(Boolean);
@@ -1836,9 +1881,9 @@ function viewHome() {
     const secs = Math.abs(Math.round(left * 60)); const mm = Math.floor(secs / 60), ss = secs % 60; const lt = lastTime(t);
     h += `<div class="card hud ${over ? 'behind' : ''}"><div class="hudtop"><span class="tag">${catOf(t).icon} ${t.kind === 'side' ? 'Side quest' : 'In progress'}</span><span class="muted small">${lt != null ? `beat ${fmtMS(lt * tq(t))}` : fmtDur(e0)}</span></div>
       <div class="htitle dark">${esc(dispTitle(t))}</div>
-      <div class="timer ${over ? 'over' : ''}" id="tmr">${over ? '+' : ''}${mm}:${pad(ss)}</div>
+      <div class="timer ${over ? 'over' : ''} ${S.active.pausedAt ? 'paused' : ''}" id="tmr">${over ? '+' : ''}${mm}:${pad(ss)}</div>
       <div class="bar ${over ? 'warn' : ''}"><i id="tbar" style="width:${clamp(a / e * 100, 0, 100)}%"></i></div>
-      <div class="small muted" style="margin-top:6px" id="tsub">${over ? `over by ${fmtDur(-left)}` : `${fmtDur(left)} left · started ${fmtClock(min - a)}`}</div>`;
+      <div class="small muted" style="margin-top:6px" id="tsub">${S.active.pausedAt ? 'paused · the clock is frozen' : over ? `over by ${fmtDur(-left)}` : `${fmtDur(left)} left`}</div>`;
     if (UI.stuck) h += `<div class="note"><b>Tiny first step:</b> ${esc(UI.stuck)}</div>`;
     const slip = Math.max(e0 * 1.5, e0 + 5);
     if (a >= slip && t.kind !== 'side') {
@@ -1846,8 +1891,8 @@ function viewHome() {
       h += `<div class="callout"><b>${esc(n.text)}</b><div class="row" style="margin-top:8px"><button class="btn sm" data-act="shrink">Shrink it</button><button class="btn sm" data-act="skip">Skip it</button><button class="btn sm" data-act="moveActive">Move it</button></div></div>`;
     }
     h += `<button class="btn pri wide go" style="margin-top:14px" data-act="done">${ic('check')} Done</button>
-      <div class="row split" style="margin-top:8px"><button class="btn sm" data-act="ext" data-m="5">+5 min</button>${t.kind === 'side' ? '' : '<button class="btn sm" data-act="stuck">I\'m stuck</button>'}<button class="btn sm" data-act="bail">Bail</button></div></div>`;
-    if (a >= e && !S.active.checked) setTimeout(checkIn, 50);
+      <div class="row split" style="margin-top:8px">${S.active.pausedAt ? `<button class="btn sm pri" data-act="tResume">${ic('play')} Resume</button>` : `<button class="btn sm" data-act="tPause">${ic('pause')} Pause</button>`}<button class="btn sm" data-act="ext" data-m="5">+5 min</button>${t.kind === 'side' ? '' : '<button class="btn sm" data-act="stuck">Stuck</button>'}<button class="btn sm" data-act="bail">Bail</button></div></div>`;
+    if (a >= e && !S.active.checked && !S.active.pausedAt) setTimeout(checkIn, 50);
   }
   if (UI.quick && !busy) {
     const q = S.tasks.find(x => x.id === UI.quick);
@@ -1880,7 +1925,7 @@ function viewHome() {
   if (todayOpen.length || doneT.length) {
     h += `<div class="card"><div class="sechead"><h3 class="ser">Today</h3><button class="link" data-act="tab" data-tab="plan">See plan</button></div><ul class="tlist">`;
     h += todayOpen.slice(0, 8).map(x => todayRow(x.t)).join('');
-    h += doneT.slice(-4).reverse().map(d => `<li class="trow done"><span class="cbox on">${ic('check')}</span><span class="tbody"><span class="cat">${catOf(d).icon}</span><span><span class="t">${esc(d.title)}</span><span class="meta">${fmtDur(d.actual || d.est)} · done</span></span></span></li>`).join('');
+    h += doneT.slice(-4).reverse().map(d => `<li class="trow done"><span class="cbox on">${ic('check')}</span><button class="tbody" data-act="editDone" data-id="${d.id}"><span class="cat">${catOf(d).icon}</span><span><span class="t">${esc(d.title)}</span><span class="meta">${fmtDur(d.actual || d.est)} · done · <u>fix time</u></span></span></button></li>`).join('');
     h += `</ul>${todayOpen.length > 8 ? `<button class="link" data-act="tab" data-tab="plan">+${todayOpen.length - 8} more</button>` : ''}</div>`;
   } else if (S.onboarded) h += `<div class="empty">${ic('sparkle')}<div>Nothing on today's list.<br><span class="muted">Tap + to add something.</span></div></div>`;
   return h;
@@ -2082,7 +2127,7 @@ function viewRecap() {
   const runsT = (S.runsLog || []).filter(x => x.day === T && x.n), bestsT = (S.bestLog || []).filter(x => x.day === T);
   if (false) h += `<div class="scoreboard"><div><b>${r.done.length}</b><i>done</i></div><div><b>${runsT.filter(x => x.diff >= 0.5).length}<span class="muted">/${runsT.length}</span></b><i>runs won</i></div><div class="gold"><b>${bestsT.length}</b><i>new records</i></div></div>`;
   h += `<div class="card"><h3>${title}</h3>${min < recapMin() ? `<p class="small muted">Recap is meant for ${fmtClock(recapMin())}, but you can look any time.</p>` : ''}</div>`;
-  h += `<div class="card"><h2>Finished (${r.done.length})</h2>${r.done.length ? `<ul class="list">${r.done.map(t => `<li><div class="grow">${esc(t.title)}</div><span class="small muted">${fmtDur(t.actual)}</span></li>`).join('')}</ul>` : '<p class="muted">Nothing finished today. That\'s the honest count.</p>'}</div>`;
+  h += `<div class="card"><h2>Finished (${r.done.length})</h2>${r.done.length ? `<ul class="list">${r.done.map(t => `<li><div class="grow">${esc(t.title)}</div><button class="link small" data-act="editDone" data-id="${t.id}">${fmtDur(t.actual)} · fix</button></li>`).join('')}</ul>` : '<p class="muted">Nothing finished today. That\'s the honest count.</p>'}</div>`;
   if (S.recapDone[T]) {
     const moved = S.tasks.filter(t => t.status === 'open' && t.slot && t.slot.day > T);
     h += `<div class="card"><h2>Locked in</h2>${moved.length ? `<ul class="list">${moved.map(t => `<li><div class="grow">${esc(t.title)}</div><span class="pill warn">${dayLabel(t.slot.day)} ${fmtClock(t.slot.min)}</span></li>`).join('')}</ul>` : '<p class="muted">Nothing carried over.</p>'}</div>`;
@@ -2309,6 +2354,20 @@ document.addEventListener('click', async e => {
     case 'close': closeSheet(); render(); break;
     case 'obDone': S.set.stop = $('#obStop').value || S.set.stop; S.onboarded = true; save(); render(); $('#inp')?.focus(); break;
     case 'openAdd': openAdd(); break;
+    case 'tPause': if (S.active && !S.active.pausedAt) { S.active.pausedAt = Date.now(); save(); scheduleLocalAlert(); toast(vary('pause', ['paused. kid first. the clock is frozen.', 'clock\'s frozen. go handle it.', 'paused. this won\'t count against you.', 'paused. come back when you can.'])); render(); } break;
+    case 'tResume': if (S.active && S.active.pausedAt) { S.active.start += Date.now() - S.active.pausedAt; S.active.pausedAt = null; save(); scheduleLocalAlert(); toast(vary('resume', ['back on. clock\'s running.', 'resumed. pick it back up.', 'go. clock\'s live again.'])); render(); } break;
+    case 'editDone': editDoneSheet(id); break;
+    case 'edAdj': { const el = $('#edMin'); el.value = Math.max(1, (+el.value || 0) + +b.dataset.m); const st = +$('#edEnd').dataset.start; const e2 = new Date(st + el.value * 60000); $('#edEnd').value = `${pad(e2.getHours())}:${pad(e2.getMinutes())}`; break; }
+    case 'edSave': {
+      const t = S.tasks.find(x => x.id === id); const m = Math.max(1, Math.round(+$('#edMin').value || 0)); if (!t || !m) break;
+      const old = t.actual; rewriteRecords(t, m); t.actual = m; t.doneAt = +$('#edEnd').dataset.start + m * 60000;
+      UI.justDone = null; save(); closeSheet(); toast(m === old ? 'no change.' : `fixed. ${shortName(t.title)} took ${fmtDur(m)}.`); render(); break;
+    }
+    case 'edUndo': {
+      const t = S.tasks.find(x => x.id === id); if (!t) break;
+      removeRecords(t); t.status = 'open'; delete t.doneAt; delete t.doneDay; delete t.actual; UI.justDone = null;
+      save(); closeSheet(); toast(`${shortName(t.title)} is back on your list.`); render(); break;
+    }
     case 'calImport': if (UI.sheetKind === 'add') closeSheet(); $('#calFile').click(); break;
     case 'calToggle': { const c = S.cals.find(x => x.id === id); c.on = !c.on; save(); render(); break; }
     case 'calDel': if (confirm('Remove this calendar from the app? Your real calendar is not touched.')) { S.cals = S.cals.filter(x => x.id !== id); save(); render(); } break;
@@ -2496,6 +2555,8 @@ document.addEventListener('click', async e => {
 function getDraft(id) { return (S.drafts || {})[id] || ''; }
 function setDraft(id, v) { S.drafts = S.drafts || {}; S.drafts[id] = v; save(); }
 document.addEventListener('input', e => {
+  if (e.target.id === 'edEnd' && e.target.value) { const st = +e.target.dataset.start; const [hh, mm] = e.target.value.split(':').map(Number); const d0 = new Date(st); const d1 = new Date(d0); d1.setHours(hh, mm, 0, 0); if (d1 < d0) d1.setDate(d1.getDate() + 1); $('#edMin').value = Math.max(1, Math.round((d1 - d0) / 60000)); }
+  if (e.target.id === 'edMin') { const st = +$('#edEnd').dataset.start; const e2 = new Date(st + (+e.target.value || 0) * 60000); $('#edEnd').value = `${pad(e2.getHours())}:${pad(e2.getMinutes())}`; }
   if (e.target.id === 'inp' || e.target.id === 'sideInp') setDraft(e.target.id, e.target.value);
   if (e.target.id === 'compText' || e.target.id === 'compPhone') {
     const l = $('#smsLink'); if (l) l.setAttribute('href', smsHref($('#compPhone').value, $('#compText').value));
@@ -2602,7 +2663,7 @@ function tick() {
       const secs = Math.abs(Math.round(left * 60));
       el.textContent = `${left < 0 ? '+' : ''}${Math.floor(secs / 60)}:${pad(secs % 60)}`;
       $('#tbar').style.width = clamp(a / e * 100, 0, 100) + '%';
-      $('#tsub').textContent = left < 0 ? `over by ${fmtDur(-left)}` : `${fmtDur(left)} left · started ${fmtClock(L().min - a)}`;
+      $('#tsub').textContent = S.active.pausedAt ? 'paused · the clock is frozen' : left < 0 ? `over by ${fmtDur(-left)}` : `${fmtDur(left)} left`;
       return;
     }
     if (document.activeElement && document.activeElement.id === 'inp' && $('#inp').value) return;
