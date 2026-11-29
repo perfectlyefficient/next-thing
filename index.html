@@ -313,6 +313,7 @@ function parseClock(str, mode = 'next') {
   if (ap) { if (ap[0] === 'p' && h < 12) h += 12; if (ap[0] === 'a' && h === 12) h = 0; return h*60 + mi; }
   if (h > 12) return h*60 + mi;
   const {min} = L();
+  if (mode === 'day') return ((h >= 7 && h <= 11) ? h : h === 12 ? 12 : h + 12) * 60 + mi;
   if (mode === 'night') { let v = (h === 12 ? 0 : h) * 60 + mi; if (h >= 5 && h <= 11) v += 720; if (h === 12) v = 1440 + mi; if (v < 240) v += 1440; return v; }
   const a = (h === 12 ? 12 : h) * 60 + mi, p = (h === 12 ? 12 : h + 12) * 60 + mi;
   if (a > min && a >= 360) return a;
@@ -335,7 +336,7 @@ function parseDue(t) {
   else if ((m = s.match(/\bthe (\d{1,2})(st|nd|rd|th)\b/))) { let d = new Date(date.getFullYear(), date.getMonth(), +m[1]); if (dayKey(d) < T) d = new Date(date.getFullYear(), date.getMonth()+1, +m[1]); due = dayKey(d); }
   let at = null; const dayGiven = !!due;
   if ((m = s.match(new RegExp('\\b(by|at|before|around|@)\\s*' + TIME_RE + '(?=\\s|$|[,.!?])')))) {
-    const v = parseClock(m[2].replace(/\./g, ''));
+    const v = parseClock(m[2].replace(/\./g, ''), due && due !== T ? 'day' : 'next');
     if (v != null) {
       if (/^(at|around|@)$/.test(m[1])) at = v; else time = v;
       if (!due) due = T;
@@ -710,9 +711,127 @@ function smsHref(phone, body) { return `sms:${(phone || '').replace(/[^\d+]/g, '
 function phoneFor(person) { return (S.people[person] || {}).phone || ''; }
 
 /* ---------------- input handling ---------------- */
+/* ---------------- edit commands: "done with dishes", "move laundry to friday" ---------------- */
+const STEM = w => w.replace(/(ing|ed|es|s)$/, '');
+const toks = s => s.toLowerCase().replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter(w => w.length > 2 && !/^(the|and|for|with|my|our|this|that|task|thing|stuff|out)$/.test(w)).map(STEM);
+function matchTasks(q, pool) {
+  const ql = q.toLowerCase().replace(/^(the|my|a|an)\s+/, '').trim(); const qt = toks(ql);
+  const sc = pool.map(t => {
+    const tl = t.title.toLowerCase(); let s = 0;
+    if (tl === ql) s = 100; else if (ql.length > 2 && tl.includes(ql)) s = 85; else if (tl.length > 2 && ql.includes(tl)) s = 75;
+    const tt = toks(tl);
+    if (qt.length && tt.length) { const hit = qt.filter(w => tt.some(x => x === w || x.startsWith(w) || w.startsWith(x))).length; s = Math.max(s, hit / qt.length * 70 + (hit && hit === tt.length ? 10 : 0)); }
+    if (rowFor(ql) && keyFor(ql) === t.key) s = Math.max(s, 72);
+    return { t, s };
+  }).filter(x => x.s >= 45).sort((a, b) => b.s - a.s);
+  if (!sc.length) return { none: true };
+  if (sc.length > 1 && sc[0].s - sc[1].s < 12) return { ambiguous: sc.filter(x => sc[0].s - x.s < 12).slice(0, 4).map(x => x.t) };
+  return { t: sc[0].t };
+}
+const DUR_RE = '(\\d+(?:\\.\\d+)?\\s*(?:m|min|mins|minutes?|h|hr|hrs|hours?)(?:\\s+and a half)?|an hour|half an hour|half hour|a half hour)';
+const CMD = [
+  { re: /^(?:i\s+)?(?:already\s+)?(?:did|done with|finished|completed|knocked out|took care of|handled)\s+(.+?)(?:\s+in\s+(.+))?$/, kind: 'done' },
+  { re: /^(?:done|finished)\s*[:-]?\s+(.+?)(?:\s+in\s+(.+))?$/, kind: 'done' },
+  { re: /^(.+?)\s+(?:is|are|was|were|got)\s+(?:all\s+)?(?:done|finished|complete|handled|taken care of)(?:\s+in\s+(.+))?$/, kind: 'done' },
+  { re: /^(?:drop|delete|remove|scrap|nix|forget(?: about)?|never ?mind(?: about)?|get rid of|take off|cross off|erase)\s+(.+?)(?:\s+(?:from|off) (?:the |my )?list)?$/, kind: 'drop', strict: true },
+  { re: /^(?:cancel|skip)\s+(.+)$/, kind: 'drop' },
+  { re: /^(?:move|push|bump|reschedule|shift|postpone|put off|change)\s+(.+?)\s+(?:to|until|till|til|for)\s+(.+)$/, kind: 'move' },
+  { re: new RegExp('^(.+?)\\s+(?:takes|will take|should take|needs|is|only takes)\\s+(?:about\\s+|like\\s+|only\\s+|more like\\s+)?' + DUR_RE + '$'), kind: 'dur' },
+  { re: new RegExp('^(?:make|set)\\s+(.+?)\\s+(?:to\\s+)?' + DUR_RE + '$'), kind: 'dur' },
+  { re: /^(.+?)\s+(?:is\s+)?(?:now\s+)?(?:due|due by|has to be done by|needs to be done by)\s+(.+)$/, kind: 'due' },
+  { re: /^(.+?)\s+(?:is\s+)?(?:at|@)\s+(.+?)\s+(?:instead|now)$/, kind: 'at' },
+  { re: /^rename\s+(.+?)\s+(?:to|as)\s+(.+)$/, kind: 'rename', strict: true },
+  { re: /^(?:start|begin)\s+(?:on\s+)?(.+?)(?:\s+now)?$/, kind: 'start' },
+  { re: /^(?:unschedule|clear the time (?:on|for)|clear time (?:on|for))\s+(.+)$/, kind: 'clear', strict: true },
+];
+function whenFrom(arg) {
+  const p = parseDue(arg); let at = p.at, by = p.time, day = p.due;
+  if (at == null && by == null) { const c = parseClock(arg.replace(/\./g, '').trim()); if (c != null) { at = c; if (!day) day = c <= L().min ? keyPlus(L().T, 1) : L().T; } }
+  const later = /\b(later|another day|some ?time|whenever)\b/.test(arg);
+  return { day, at, by, later };
+}
+function applyCmd(kind, t, arg, changes, ctx) {
+  const name = shortName(t.title); const { T } = L();
+  const stopIfActive = () => { if (S.active && S.active.id === t.id) S.active = null; };
+  switch (kind) {
+    case 'done': {
+      const d = arg ? parseDur(arg) : null;
+      if (S.active && S.active.id === t.id) { finishActive('done'); changes.push(UI.lastDone || `${name} done.`); break; }
+      t.status = 'done'; t.doneAt = Date.now(); t.doneDay = T; t.actual = d || t.est;
+      if (d) { t.est0 = t.est0 || t.est; learn(t, d); }
+      changes.push(`${name} done${d ? ' in ' + fmtDur(d) : ''}.`); break;
+    }
+    case 'drop': stopIfActive(); t.status = 'dropped'; changes.push(`${name} dropped. it's off your list.`); break;
+    case 'dur': { const d = parseDur(arg); if (!d) return false; t.est = t.est0 = d; t.estSrc = 'you said'; if (S.active && S.active.id === t.id) S.active.est = Math.max(S.active.est, d); changes.push(`${name} is now ${fmtDur(d)}.`); break; }
+    case 'move': {
+      if (parseDur(arg) && !/\b(at|by|am|pm|:)\b/.test(arg)) return applyCmd('dur', t, arg, changes, ctx);
+      const w = whenFrom(arg);
+      if (w.at != null) { stopIfActive(); t.slot = { day: w.day || T, min: w.at, fixed: true }; t.due = t.slot.day; t.dueTime = null; changes.push(`${name} moved to ${dayLabel(t.slot.day)} at ${fmtClock(w.at)}.`); }
+      else if (w.by != null) { stopIfActive(); t.due = w.day || T; t.dueTime = w.by; if (t.slot && t.slot.fixed) t.slot = null; changes.push(`${name} is now due ${dayLabel(t.due)} by ${fmtClock(w.by)}.`); }
+      else if (w.day || w.later) {
+        stopIfActive();
+        if (t.dueTime != null && w.day) { t.due = w.day; changes.push(`${name} is now due ${dayLabel(w.day)} by ${fmtClock(t.dueTime)}.`); }
+        else { t.slot = nextFree(t.est, w.day && w.day > T ? w.day : keyPlus(T, 1)); if (w.day && (!t.due || t.due < w.day)) t.due = null; changes.push(`${name} moved to ${dayLabel(t.slot.day)} ${fmtClock(t.slot.min)}.`); }
+      }
+      else if (ctx.verb === 'change') return applyCmd('rename', t, arg, changes, ctx);
+      else return false;
+      t.pin = null; if (t.status === 'missed') t.status = 'open'; break;
+    }
+    case 'due': { const w = whenFrom(arg); if (!w.day && w.by == null && w.at == null) return false; t.due = w.day || T; t.dueTime = w.by ?? w.at ?? null; if (t.slot && t.slot.fixed) t.slot = null; t.pin = null; changes.push(`${name} is due ${dayLabel(t.due)}${t.dueTime != null ? ' by ' + fmtClock(t.dueTime) : ''}.`); break; }
+    case 'at': { const w = whenFrom(arg); if (w.at == null && w.by == null) return false; const day = w.day && /\b(today|tonight|tomorrow|sun|mon|tue|wed|thu|fri|sat|\d+\/)/.test(arg) ? w.day : (t.slot ? t.slot.day : (w.day || T)); t.slot = { day, min: w.at ?? w.by, fixed: true }; t.due = day; t.dueTime = null; t.pin = null; changes.push(`${name} is now ${dayLabel(day)} at ${fmtClock(t.slot.min)}.`); break; }
+    case 'rename': { const nt = cleanTitle(arg) || arg.trim(); if (!nt) return false; t.title = nt[0].toUpperCase() + nt.slice(1); t.key = keyFor(t.title); changes.push(`renamed ${name} to “${t.title.toLowerCase()}”.`); break; }
+    case 'clear': t.dueTime = null; if (t.slot && t.slot.fixed) t.slot = null; changes.push(`${name} has no set time now.`); break;
+    case 'start': UI.startAfter = t.id; changes.push(`starting ${name}.`); break;
+  }
+  return true;
+}
+function tryCommand(raw, changes, notes) {
+  let s = raw.trim().toLowerCase().replace(/[.!?]+$/, '');
+  for (let i = 0; i < 3; i++) s = s.replace(/^(and|also|then|oh|plus|so|ok|okay|um|uh|please|pls|can you|could you|go ahead and)\b[\s,]*/, '');
+  let m = s.match(/^(?:my\s+)?([a-z]+)\s+(?:did|finished|took care of|handled|already did|got|did do|is done with)\s+(.+)$/);
+  if (m) {
+    const ws = S.waiting.filter(w => w.status === 'open' && w.person.toLowerCase() === m[1]);
+    if (ws.length) {
+      const r = matchTasks(m[2], ws.map(w => ({ id: w.id, title: w.what, key: keyFor(w.what) })));
+      const w = r.t ? ws.find(x => x.id === r.t.id) : ws.length === 1 ? ws[0] : null;
+      if (w) { w.status = 'done'; w.doneAt = Date.now(); changes.push(`${w.person} did “${w.what}”. off your waiting list.`); return true; }
+    }
+  }
+  for (const c of CMD) {
+    m = s.match(c.re); if (!m) continue;
+    if (c.kind === 'done' && /^(to|it|that|this)\b/.test(m[1])) continue;
+    const verb = (s.match(/^\w+/) || [''])[0];
+    const targets = c.kind === 'rename' || c.kind === 'move' || c.kind === 'due' || c.kind === 'at' || c.kind === 'dur' ? [m[1]] : m[1].split(/\s*(?:,|\band\b|&)\s*/).filter(Boolean);
+    const pool = S.tasks.filter(t => (t.status === 'open' || t.status === 'missed') && t.kind !== 'side');
+    let handled = false;
+    for (const q of targets) {
+      const r = matchTasks(q, pool);
+      if (r.t) { if (applyCmd(c.kind, r.t, m[2], changes, { verb })) handled = true; else if (targets.length === 1) return false; }
+      else if (r.ambiguous) { UI.asks.push({ kind: c.kind, arg: m[2], q, verb, ids: r.ambiguous.map(t => t.id) }); handled = true; }
+      else if (c.kind === 'done') {
+        const wr = matchTasks(q, S.waiting.filter(w => w.status === 'open').map(w => ({ id: w.id, title: w.what, key: keyFor(w.what) })));
+        if (wr.t) { const w = S.waiting.find(x => x.id === wr.t.id); w.status = 'done'; w.doneAt = Date.now(); changes.push(`${w.person} did “${w.what}”. off your waiting list.`); }
+        else { const t = addTask(q); applyCmd('done', t, m[2], changes, { verb }); }
+        handled = true;
+      }
+      else if (c.kind === 'dur') { const t = addTask(`${q} ${m[2]}`); t.est = t.est0 = parseDur(m[2]) || t.est; t.estSrc = 'you said'; UI.newFromCmd = t.id; handled = true; }
+      else if (c.kind === 'due') { const t = addTask(`${q} by ${m[2]}`); UI.newFromCmd = t.id; handled = true; }
+      else if (c.kind === 'at') { const t = addTask(`${q} at ${m[2]}`); UI.newFromCmd = t.id; handled = true; }
+      else if (c.kind === 'start' && UI.itemCount > 1) return false;
+      else if (c.kind === 'start') { const t = addTask(q); UI.startAfter = t.id; changes.push(`starting ${shortName(t.title)}.`); handled = true; }
+      else if (c.strict || targets.length > 1) { notes.push(`couldn't find “${q}” on your list.`); handled = true; }
+    }
+    if (handled) return true;
+    return false;
+  }
+  return false;
+}
+
 function handleInput(text) {
   text = text.trim(); if (!text) return;
-  const notes = []; const made = []; let deleg = null;
+  const notes = []; const made = []; let deleg = null; const changes = [];
+  const snap = JSON.stringify({ tasks: S.tasks, waiting: S.waiting, active: S.active });
+  UI.asks = []; UI.undo = null; UI.startAfter = null; UI.newFromCmd = null;
   const low = text.toLowerCase();
   // side job setup in one sentence
   if (/side (job|gig|hustle|work)/.test(low) && /(owe|hours a week|per week|a week|free|available|\d\s*(-|to)\s*\d)/.test(low)) {
@@ -722,7 +841,7 @@ function handleInput(text) {
     if (r.weekly == null && !r.found) notes.push('I couldn\'t pull hours out of that. try "side job 10 hours a week. weekdays 7-9pm. saturday 10-2".');
     save(); UI.notes = notes; setTab('side'); return;
   }
-  const items = splitItems(text);
+  const items = splitItems(text); UI.itemCount = items.length;
   for (const it of items) {
     const s = it.toLowerCase(); let m;
     if (/\b(slammed|crazy|busy|insane|packed|nuts|brutal|heavy|swamped|rough|a lot)\b/.test(s) && /\bweek\b/.test(s) && !/\bnot\b/.test(s)) {
@@ -745,6 +864,7 @@ function handleInput(text) {
       const v = parseClock(m[3].replace(/\./g, ''), 'night');
       if (v != null) { const h = Math.floor(v / 60) % 24; S.set.stop = `${pad(h)}:${pad(v % 60)}`; notes.push(`stop time is ${fmtClock(v)}.`); continue; }
     }
+    if (tryCommand(it, changes, notes)) continue;
     const d = parseDelegation(it);
     if (d) {
       const w = { id: uid(), person: d.person, what: d.what, due: d.due, followAt: defaultFollow(d.due), status: 'open', created: Date.now(), sentAt: null, nudges: [], used: [], seenFollow: 0 };
@@ -758,6 +878,9 @@ function handleInput(text) {
   }
   save();
   UI.notes = notes; UI.quick = null; UI.dump = null;
+  if (changes.length) UI.undo = { snap, lines: changes };
+  if (UI.newFromCmd) made.push(S.tasks.find(t => t.id === UI.newFromCmd));
+  if (UI.startAfter) { const id = UI.startAfter; UI.startAfter = null; save(); startTask(id); return; }
   if (made.length === 1 && !deleg) UI.quick = made[0].id;
   else if (made.length > 1) UI.dump = made.map(t => t.id);
   render();
@@ -923,6 +1046,11 @@ function viewNow() {
       <div class="row" style="margin-top:6px"><input type="time" id="obStop" value="${S.set.stop}" style="flex:1"><button class="btn pri" data-act="obDone">Got it</button></div></div>`;
   }
   for (const n of UI.notes) h += `<div class="note">${esc(n)}</div>`;
+  if (UI.undo) h += `<div class="card"><h2>Changed</h2>${UI.undo.lines.map(l => `<div style="padding:4px 0">✓ ${esc(l)}</div>`).join('')}<button class="btn sm" style="margin-top:8px" data-act="undo">Undo</button></div>`;
+  (UI.asks || []).forEach((a, i) => {
+    const opts = a.ids.map(id => S.tasks.find(t => t.id === id)).filter(Boolean);
+    h += `<div class="card"><h2>Which one?</h2><div class="big">“${esc(a.q)}” could be a few things.</div><div class="stack" style="margin-top:10px">${opts.map(t => `<button class="btn wide" data-act="askPick" data-i="${i}" data-id="${t.id}">${esc(t.title)}</button>`).join('')}<button class="btn sm" data-act="askSkip" data-i="${i}">None of these</button></div></div>`;
+  });
   // stop / recap banners
   if (min >= stopMin()) h += `<div class="note bad"><b>It's past your stop time.</b> Anything left can wait. It'll get a slot tomorrow.</div>`;
   else if (min >= recapMin() && !S.recapDone[T]) h += `<div class="note warn">Evening recap is ready. <a href="#" data-act="tab" data-tab="recap">Do it now</a> — takes a minute.</div>`;
@@ -956,7 +1084,7 @@ function viewNow() {
     if (a >= e && !S.active.checked) setTimeout(checkIn, 50);
   }
   // input
-  h += `<div class="card"><div class="inputwrap"><textarea id="inp" placeholder="${t ? 'add something without stopping…' : esc(rand(['what\'s on your plate? one thing or everything.', 'i need to do the dishes…', 'dump it all here. messy is fine.', 'what are you avoiding right now?']))}" rows="3"></textarea>
+  h += `<div class="card"><div class="inputwrap"><textarea id="inp" placeholder="${t ? 'add something without stopping…' : esc(rand(['what\'s on your plate? one thing or everything.', 'i need to do the dishes…', 'dump it all here. messy is fine.', 'what are you avoiding right now?', 'add stuff or change it: "done with dishes, move laundry to friday"']))}" rows="3"></textarea>
     <button class="mic" data-act="mic" id="micbtn" aria-label="Talk"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button></div>
     <button class="btn pri wide" style="margin-top:10px" data-act="go">Go</button></div>`;
   // quick task card
@@ -1293,6 +1421,20 @@ document.addEventListener('click', async e => {
     case 'moveActive': nudgeActed(); finishActive('move'); closeSheet(); render(); break;
     case 'taskMenu': taskMenu(id); break;
     case 'mSave': { const t = S.tasks.find(x => x.id === id); t.title = $('#mTitle').value.trim() || t.title; const m = +$('#mEst').value; if (m > 0) { t.est = t.est0 = m; t.estSrc = 'you set it'; } save(); closeSheet(); render(); break; }
+    case 'undo': {
+      const o = JSON.parse(UI.undo.snap); S.tasks = o.tasks; S.waiting = o.waiting; S.active = o.active;
+      UI.undo = null; UI.asks = []; UI.quick = null; UI.dump = null; save(); scheduleLocalAlert(); toast('undone. back how it was.'); render(); break;
+    }
+    case 'askPick': {
+      const a = UI.asks[+b.dataset.i]; const t = S.tasks.find(x => x.id === id); if (!a || !t) break;
+      const changes = []; const snap = UI.undo ? UI.undo.snap : JSON.stringify({ tasks: S.tasks, waiting: S.waiting, active: S.active });
+      applyCmd(a.kind, t, a.arg, changes, { verb: a.verb });
+      UI.asks.splice(+b.dataset.i, 1); UI.undo = { snap, lines: (UI.undo ? UI.undo.lines : []).concat(changes) };
+      save();
+      if (UI.startAfter) { const sid = UI.startAfter; UI.startAfter = null; startTask(sid); break; }
+      render(); break;
+    }
+    case 'askSkip': UI.asks.splice(+b.dataset.i, 1); render(); break;
     case 'schKind': b.parentElement.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c === b)); break;
     case 'schSave': {
       const t = S.tasks.find(x => x.id === id); const day = $('#schDay').value; const tm = $('#schTime').value;
