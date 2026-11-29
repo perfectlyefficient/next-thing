@@ -370,7 +370,7 @@ function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e
 if (navigator.storage && navigator.storage.persist) { try { navigator.storage.persist(); } catch (e) {} }
 
 let UI = { tab: 'now', quick: null, dump: null, notes: [], comp: null, nudge: {} };
-try { UI.tab = localStorage.getItem(KEY + '.tab') || 'now'; UI.planView = localStorage.getItem(KEY + '.pv') || 'list'; } catch (e) {}
+try { UI.tab = localStorage.getItem(KEY + '.tab') || 'now'; UI.planView = localStorage.getItem(KEY + '.pv2') || 'sched'; } catch (e) {}
 
 /* ---------------- variety helpers ---------------- */
 // Never repeat the same line twice in a row, per message family.
@@ -1972,8 +1972,8 @@ function viewSchedule() {
 function viewPlan() {
   const { T, min } = L(); const tri = triage(); let h = '';
   for (const n of UI.notes) h += `<div class="note">${esc(n)}</div>`;
-  const pv = UI.planView || 'list';
-  h += `<div class="seg"><button class="${pv === 'list' ? 'on' : ''}" data-act="planView" data-v="list">List</button><button class="${pv === 'sched' ? 'on' : ''}" data-act="planView" data-v="sched">Schedule</button></div>`;
+  const pv = UI.planView || 'sched';
+  h += `<div class="seg"><button class="${pv === 'sched' ? 'on' : ''}" data-act="planView" data-v="sched">Schedule</button><button class="${pv === 'list' ? 'on' : ''}" data-act="planView" data-v="list">List</button></div>`;
   if (pv === 'list' && !S.run && openTasks().length) h += `<button class="btn pri wide" style="margin-bottom:12px" data-act="runBuild">${ic('bolt')} Build a run · beat the clock</button>`;
   if (pv === 'sched') return h + viewSchedule();
   const room = Math.max(0, stopMin() - min);
@@ -2328,7 +2328,7 @@ document.addEventListener('click', async e => {
     case 'size': { const t = S.tasks.find(x => x.id === id); setSize(t, b.dataset.v); save(); if (b.dataset.menu) taskMenu(id); else render(); break; }
     case 'qty': { const t = S.tasks.find(x => x.id === id); setQty(t, tq(t) + +b.dataset.v); save(); render(); break; }
     case 'fullClose': hideFull(); render(); break;
-    case 'planView': UI.planView = b.dataset.v; try { localStorage.setItem(KEY + '.pv', b.dataset.v); } catch (er) {} render(); break;
+    case 'planView': UI.planView = b.dataset.v; try { localStorage.setItem(KEY + '.pv2', b.dataset.v); } catch (er) {} render(); break;
     case 'pinAt': { const t = S.tasks.find(x => x.id === id); t.slot = { day: b.dataset.day, min: +b.dataset.m, fixed: true }; t.due = t.due && t.due < b.dataset.day ? t.due : t.due; save(); toast(`${shortName(t.title)} pinned to ${dayLabel(b.dataset.day)} ${fmtClock(+b.dataset.m)}.`); render(); break; }
     case 'unpin': { const t = S.tasks.find(x => x.id === id); t.slot = null; save(); toast(`${shortName(t.title)} unpinned. it'll flow again.`); render(); break; }
     case 'pinDay': { const ev = buildSchedule().days[b.dataset.day] || []; const seen = new Set(); let n = 0;
