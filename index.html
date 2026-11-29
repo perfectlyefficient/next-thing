@@ -200,6 +200,12 @@ input[type=time],input[type=datetime-local],input[type=number],input[type=date]{
 details{padding:6px 0;border-top:1px solid var(--line)}
 .c-laundry{background:var(--t-laundry)}.c-kitchen{background:var(--t-kitchen)}.c-clean{background:var(--t-clean)}.c-kid{background:var(--t-kid)}.c-errands{background:var(--t-errands)}.c-admin{background:var(--t-admin)}.c-work{background:var(--t-work)}.c-self{background:var(--t-self)}
 .blk .play{background:var(--card)}
+.grip{width:22px;margin:-2px -4px 0 -6px;flex:none;display:grid;place-items:center;color:var(--sub);touch-action:none;cursor:grab;padding:8px 0;opacity:.7}
+.grip .ic{width:18px;height:18px}.ghostgrip{visibility:hidden}
+.tlrow.dragging{opacity:.3}
+.dragghost{position:fixed;z-index:50;pointer-events:none;transform:scale(1.02);filter:drop-shadow(0 12px 24px rgba(40,30,10,.25));margin:0}
+.dragghost .tt{visibility:hidden}
+.dropline{position:fixed;z-index:49;height:3px;border-radius:3px;background:var(--acc);display:none;pointer-events:none}
 .free{flex:1;border-radius:14px;padding:8px 12px;font-size:13px;color:var(--sub);background:repeating-linear-gradient(135deg,transparent 0 8px,var(--chip) 8px 9px);border:1px dashed var(--line)}
 /* trophies */
 .trophyhero{text-align:center;padding:18px 0 22px}
@@ -462,7 +468,7 @@ const ICONS = {
   music: '<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>',
   leaf: '<path d="M5 19c0-8 6-14 15-14 0 9-6 15-14 15M5 19l7-7"/>',
   gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
-  x: '<path d="M6 6l12 12M18 6L6 18"/>', pause: '<path d="M9 5v14M15 5v14"/>', door: '<path d="M6 21V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v17M3 21h18M14 12h.01"/>', bell: '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0"/>'
+  x: '<path d="M6 6l12 12M18 6L6 18"/>', grip: '<circle cx="9" cy="6" r="1.4" fill="currentColor"/><circle cx="15" cy="6" r="1.4" fill="currentColor"/><circle cx="9" cy="12" r="1.4" fill="currentColor"/><circle cx="15" cy="12" r="1.4" fill="currentColor"/><circle cx="9" cy="18" r="1.4" fill="currentColor"/><circle cx="15" cy="18" r="1.4" fill="currentColor"/>', pause: '<path d="M9 5v14M15 5v14"/>', door: '<path d="M6 21V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v17M3 21h18M14 12h.01"/>', bell: '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0"/>'
 };
 const ic = (n, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n] || ICONS.dot}</svg>`;
 const CATS = [
@@ -999,7 +1005,7 @@ function autoLink(t, batch) {
 let schedMemo = { k: null, v: null };
 function buildSchedule() {
   const { T, min } = L();
-  const key = `${min}|${JSON.stringify(S.tasks.map(t => [t.id, t.status, t.est, t.qty, t.slot, t.after, t.pin, t.due, t.dueTime]))}|${JSON.stringify(S.side)}|${JSON.stringify(S.quests)}|${S.set.stop}|${JSON.stringify(S.busyUntil)}|${JSON.stringify(S.leave)}|${(S.cals || []).map(c => c.id + c.on + c.events.length + c.imported).join()}|${!!S.run}|${S.active && S.active.id}`;
+  const key = `${min}|${JSON.stringify(S.tasks.map(t => [t.id, t.status, t.est, t.qty, t.slot, t.after, t.pin, t.due, t.dueTime]))}|${JSON.stringify(S.side)}|${JSON.stringify(S.quests)}|${S.set.stop}|${JSON.stringify(S.busyUntil)}|${JSON.stringify(S.leave)}|${(S.cals || []).map(c => c.id + c.on + c.events.length + c.imported).join()}|${JSON.stringify(S.manual || {})}|${!!S.run}|${S.active && S.active.id}`;
   if (schedMemo.k === key) return schedMemo.v;
   const tri = triage(); const pri = new Map();
   tri.today.forEach((x, i) => pri.set(x.t.id, i)); tri.later.forEach((x, i) => pri.set(x.t.id, 1000 + i));
@@ -1034,7 +1040,8 @@ function buildSchedule() {
         }
         const machineSoon = pending.filter(u => u.wait && depsOk(u) && readyAt(u) > A(di, t)).map(readyAt);
         const nextMachine = machineSoon.length ? Math.min(...machineSoon) : Infinity;
-        const score = u => { let sc = pri.get(u.t.id) ?? 2000; if (u.wait) sc -= 1500; if (A(di, t) + u.est > nextMachine + 10) sc += 1200; if (catOf(u.t).id === lastCat) sc -= 4; if (u.t.dueTime != null && u.t.due === d && t >= u.t.dueTime - u.est - 20) sc -= 10000; if (u.t.slot && !u.t.slot.fixed && u.t.slot.day === d) sc -= 3; return sc; };
+        const man = (S.manual || {})[d] || [];
+        const score = u => { const mi = man.indexOf(u.t.id); if (mi >= 0) return -50000 + mi * 10 + u.i; let sc = pri.get(u.t.id) ?? 2000; if (u.wait) sc -= 1500; if (A(di, t) + u.est > nextMachine + 10) sc += 1200; if (catOf(u.t).id === lastCat) sc -= 4; if (u.t.dueTime != null && u.t.due === d && t >= u.t.dueTime - u.est - 20) sc -= 10000; if (u.t.slot && !u.t.slot.fixed && u.t.slot.day === d) sc -= 3; return sc; };
         ready.sort((x, y) => score(x) - score(y) || x.i - y.i);
         const u = ready[0]; u.abs = A(di, t); u.day = d; u.start = t; u.end = t + u.est;
         ev.push({ type: 'task', u, start: t, end: u.end });
@@ -1936,7 +1943,8 @@ function viewSchedule() {
       const sub = [`${fmtClock(e.start)} – ${fmtClock(e.end)}`];
       if (preds.length && e.u.i === 0) sub.push(`after ${preds.map(x => shortName(x.title)).join(' + ')}`);
       if (t.dueTime != null && t.due === day) sub.push(`due ${fmtClock(t.dueTime)}`);
-      h += `<div class="tlrow"><div class="tt">${fmtClock(e.start)}</div><div class="blk c-${catOf(t).id}" style="${ht}"><span class="cat">${catOf(t).icon}</span>
+      const first = e.u.i === 0;
+      h += `<div class="tlrow" ${first ? `data-drag="${t.id}"` : `data-dragsub="${t.id}"`}><div class="tt">${fmtClock(e.start)}</div><div class="blk c-${catOf(t).id}" style="${ht}">${first ? `<span class="grip" data-grip="${t.id}" aria-label="Drag to move">${ic('grip')}</span>` : '<span class="grip ghostgrip"></span>'}<span class="cat">${catOf(t).icon}</span>
         <button class="bbody" data-act="taskMenu" data-id="${t.id}"><span class="t">${esc(t.title)}${e.u.n > 1 ? ` <span class="qty">${e.u.i + 1}/${e.u.n}</span>` : tq(t) > 1 ? ` <span class="qty">×${tq(t)}</span>` : ''}</span><span class="meta">${sub.join(' · ')}</span>${e.u.wait ? `<span class="meta wait">${ic('hourglass')} machine runs till ${fmtClock(e.end + e.u.wait)}</span>` : ''}</button>
         <div class="bact"><button class="mini" data-act="pinAt" data-id="${t.id}" data-day="${day}" data-m="${e.start}" aria-label="Pin this time">${ic('pin')}</button>${day === T && !openPreds(t).length ? `<button class="play" data-act="start" data-id="${t.id}" aria-label="Start">${ic('play')}</button>` : ''}</div></div></div>`;
     } else if (e.type === 'fixed') {
@@ -1952,6 +1960,8 @@ function viewSchedule() {
     }
   }
   h += `</div>`;
+  if ((S.manual || {})[day]) h += `<button class="btn wide" style="margin-top:6px" data-act="resetFlow" data-day="${day}">${ic('bolt')} Reset to best flow</button>`;
+  else if (ev.some(e => e.type === 'task')) h += `<p class="small muted" style="text-align:center;margin:4px 0 8px">Hold ${ic('grip')} and drag to reorder.</p>`;
   if (day === T && ev.some(e => e.type === 'task')) h += `<button class="btn wide" style="margin-top:6px" data-act="pinDay" data-day="${day}">${ic('pin')} Lock in today's times</button>`;
   if (sc.unscheduled.length) h += `<div class="alert bad" style="margin-top:12px">${ic('clock')}<div>Doesn't fit this week: ${sc.unscheduled.map(t => esc(shortName(t.title))).join(', ')}.</div></div>`;
   h += `<p class="foot">Set times stay put. Steps that need something first wait for it. Everything else is ordered for flow: machines first, similar tasks together, deadlines protected.</p>`;
@@ -2322,6 +2332,7 @@ document.addEventListener('click', async e => {
     case 'pinDay': { const ev = buildSchedule().days[b.dataset.day] || []; const seen = new Set(); let n = 0;
       ev.filter(e => e.type === 'task').forEach(e => { if (seen.has(e.u.t.id)) return; seen.add(e.u.t.id); e.u.t.slot = { day: b.dataset.day, min: e.start, fixed: true }; n++; });
       save(); toast(`locked in ${n} time${n === 1 ? '' : 's'}. you'll get a heads-up before each.`); render(); break; }
+    case 'resetFlow': { delete S.manual[b.dataset.day]; save(); toast('back to the best flow.'); render(); break; }
     case 'clearBusy': S.busyUntil = null; save(); render(); break;
     case 'depDel': { const t = S.tasks.find(x => x.id === id); t.after = (t.after || []).filter(x => x !== b.dataset.d); save(); taskMenu(id); break; }
     case 'dismissQuick': UI.quick = null; UI.stuckPre = null; render(); break;
@@ -2501,6 +2512,51 @@ document.addEventListener('change', e => {
 document.addEventListener('keydown', e => { if (e.target.id === 'inp' && e.key === 'Enter' && !e.shiftKey && (e.metaKey || e.ctrlKey)) { e.preventDefault(); $('[data-act="go"]').click(); } });
 $('#sheetbg').addEventListener('click', e => { if (e.target.id === 'sheetbg' && UI.sheetKind !== 'checkin') { closeSheet(); render(); } });
 
+/* ---------------- drag to reorder the schedule ---------------- */
+let DRAG = null;
+document.addEventListener('pointerdown', e => {
+  const g = e.target.closest('[data-grip]'); if (!g) return;
+  e.preventDefault();
+  const id = g.dataset.grip; const row = g.closest('.tlrow'); const r = row.getBoundingClientRect();
+  const ghost = row.cloneNode(true); ghost.classList.add('dragghost'); Object.assign(ghost.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px' });
+  document.body.appendChild(ghost); row.classList.add('dragging');
+  document.querySelectorAll(`[data-dragsub="${id}"]`).forEach(x => x.classList.add('dragging'));
+  const line = document.createElement('div'); line.className = 'dropline'; document.body.appendChild(line);
+  DRAG = { id, row, ghost, line, off: e.clientY - r.top, before: undefined, pid: e.pointerId, moved: false };
+  try { g.setPointerCapture(e.pointerId); } catch (er) {}
+  if (navigator.vibrate) try { navigator.vibrate(10); } catch (er) {}
+  dragMove(e);
+}, { passive: false });
+function dragMove(e) {
+  if (!DRAG) return; const y = e.clientY; DRAG.moved = true;
+  DRAG.ghost.style.top = (y - DRAG.off) + 'px';
+  const rows = [...document.querySelectorAll('.tlrow[data-drag]')].filter(x => x.dataset.drag !== DRAG.id);
+  let before = null, lineY = null, left = 0, width = 0;
+  for (const rw of rows) { const b = rw.getBoundingClientRect(); if (y < b.top + b.height / 2) { before = rw.dataset.drag; lineY = b.top - 4; left = b.left; width = b.width; break; } }
+  if (before == null && rows.length) { const b = rows[rows.length - 1].getBoundingClientRect(); const subs = [...document.querySelectorAll(`[data-dragsub="${rows[rows.length - 1].dataset.drag}"]`)]; const lb = subs.length ? subs[subs.length - 1].getBoundingClientRect() : b; lineY = lb.bottom + 4; left = b.left; width = b.width; }
+  DRAG.before = before;
+  if (lineY != null) Object.assign(DRAG.line.style, { top: lineY + 'px', left: (left + 60) + 'px', width: (width - 60) + 'px', display: 'block' });
+  if (y < 90) window.scrollBy(0, -12); else if (y > innerHeight - 140) window.scrollBy(0, 12);
+}
+document.addEventListener('pointermove', e => { if (DRAG) { e.preventDefault(); dragMove(e); } }, { passive: false });
+function dragEnd(cancel) {
+  if (!DRAG) return; const d = DRAG; DRAG = null;
+  d.ghost.remove(); d.line.remove(); document.querySelectorAll('.dragging').forEach(x => x.classList.remove('dragging'));
+  if (cancel || !d.moved || d.before === undefined) return;
+  const day = (() => { const sc = buildSchedule(); return sc.order.find(k => (sc.days[k] || []).some(ev => ev.type === 'task' && ev.u.t.id === d.id)); })();
+  if (!day) return;
+  const ids = []; (buildSchedule().days[day] || []).forEach(ev => { if (ev.type === 'task' && !ids.includes(ev.u.t.id)) ids.push(ev.u.t.id); });
+  const from = ids.indexOf(d.id); if (from < 0) return;
+  ids.splice(from, 1); const to = d.before ? ids.indexOf(d.before) : ids.length; ids.splice(to < 0 ? ids.length : to, 0, d.id);
+  S.manual = S.manual || {}; S.manual[day] = ids; save();
+  const t = S.tasks.find(x => x.id === d.id); const pr = t ? openPreds(t) : [];
+  render();
+  const ev = (buildSchedule().days[day] || []).find(x => x.type === 'task' && x.u.t.id === d.id);
+  toast(pr.length && ids.indexOf(d.id) < ids.indexOf(pr[0].id) ? `${shortName(t.title)} still waits for ${shortName(pr[0].title)}.` : ev ? `${shortName(t.title)} moved to ${fmtClock(ev.start)}.` : 'moved.');
+}
+document.addEventListener('pointerup', () => dragEnd(false));
+document.addEventListener('pointercancel', () => dragEnd(true));
+
 /* ---------------- voice ---------------- */
 let rec = null;
 function startMic(targetId, btn) {
@@ -2552,7 +2608,7 @@ function tick() {
   }
 }
 setInterval(tick, 1000);
-setInterval(() => { if (!S.active && !S.run && !$('#sheetbg').classList.contains('show') && !(document.activeElement && /TEXTAREA|INPUT/.test(document.activeElement.tagName))) render(); }, 30000);
+setInterval(() => { if (!DRAG && !S.active && !S.run && !$('#sheetbg').classList.contains('show') && !(document.activeElement && /TEXTAREA|INPUT/.test(document.activeElement.tagName))) render(); }, 30000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { autoRecapMissedDays(); render(); scheduleLocalAlert(); } });
 
 autoRecapMissedDays();
