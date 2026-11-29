@@ -109,7 +109,9 @@ input[type=time],input[type=datetime-local],input[type=number],input[type=date]{
 .alert{display:flex;align-items:center;gap:12px;width:100%;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px 14px;margin:0 0 10px;font-size:14px;line-height:1.35}
 .alert>div{flex:1}
 .alert>.ic{color:var(--acc)}
-.alert.bad{background:var(--bad-soft);border-color:transparent}.alert.bad>.ic{color:var(--bad)}
+.alert.bad{background:var(--bad-soft);border-color:transparent}
+.alert.warnrow{background:var(--warn-soft);border-color:transparent}.alert.warnrow>.ic{color:var(--warn)}
+.meta.stale{color:var(--warn)}.alert.bad>.ic{color:var(--bad)}
 .note{padding:10px 12px;background:var(--acc-soft);border-radius:14px;margin:8px 0;font-size:14px}
 .note.warn{background:var(--warn-soft)} .note.bad{background:var(--bad-soft)} .note.good{background:var(--good-soft)}
 .callout{border-radius:16px;padding:12px;margin-top:12px;background:var(--warn-soft)}
@@ -871,6 +873,14 @@ async function importCalendarFiles(files) {
   save();
   toast(cals ? `Added ${cals} calendar${cals > 1 ? 's' : ''} · ${up} upcoming event${up === 1 ? '' : 's'} blocked off in Plan.` : 'Couldn\'t find a calendar in that file. Try the .ics or .zip your calendar exported.');
   if (cals && UI.tab !== 'cals') setTab('cals'); else render();
+}
+const CAL_STALE_DAYS = 7;
+const calAge = c => Math.floor((Date.now() - (c.imported || 0)) / 864e5);
+const staleCals = () => (S.cals || []).filter(c => c.on && calAge(c) >= CAL_STALE_DAYS);
+function calStaleAlert() {
+  const st = staleCals(); if (!st.length) return '';
+  const oldest = Math.max(...st.map(calAge));
+  return `<div class="alert warnrow">${ic('cal')}<div><b>${st.length === 1 ? esc(st[0].name) : st.length + ' calendars'} last updated ${oldest} days ago</b><br>Add the file again to catch any changes.</div><button class="btn sm pri" data-act="calImport">Update</button></div>`;
 }
 function calEvents() { const seen = new Set(); return (S.cals || []).filter(c => c.on).flatMap(c => c.events.map(e => Object.assign({ cal: c.name }, e))).filter(e => { const k = e.s + '|' + e.e + '|' + e.title.toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; }); }
 function calBusy(k) { // logical-day minutes [start, end, title]
@@ -1973,6 +1983,7 @@ function viewSchedule() {
   const day = days.includes(UI.schedDay) ? UI.schedDay : days[0];
   const ev = sc.days[day] || [];
   h += `<div class="daypills">${days.map(d => `<button class="${d === day ? 'on' : ''} ${(sc.days[d] || []).some(e => e.type === 'task') ? 'has' : ''}" data-act="schedDay" data-v="${d}">${d === T ? 'Today' : d === keyPlus(T, 1) ? 'Tomorrow' : DSHORT[fromKey(d).getDay()][0].toUpperCase() + DSHORT[fromKey(d).getDay()].slice(1)}</button>`).join('')}</div>`;
+  h += calStaleAlert();
   const taskMin = ev.filter(e => e.type === 'task').reduce((a, e) => a + e.end - e.start, 0);
   h += `<div class="row between" style="margin:4px 2px 10px"><h3 class="ser big2">${day === T ? 'Today' : dayLabel(day)[0].toUpperCase() + dayLabel(day).slice(1)}</h3><span class="muted">${fmtDur(taskMin)} scheduled</span></div>`;
   const chain = day === T ? schedChain() : [];
@@ -2202,14 +2213,16 @@ function viewCals() {
   const cals = S.cals || []; let h = '';
   h += `<div class="card"><p style="margin:0 0 12px">Add your calendar and its events block off time in <b>Plan</b>, so tasks land around them.</p>
     <button class="btn pri wide go" data-act="calImport">${ic('plus')} ${cals.length ? 'Add or update a calendar' : 'Add a calendar'}</button>
-    <p class="small muted" style="margin:10px 0 0;text-align:center">Pick the file your calendar exported (.ics, or Google's .zip). You can pick several.</p></div>`;
-  if (cals.length) h += `<div class="card menu">${cals.map(c => { const up = c.events.filter(e => e.e > Date.now()).length; return `<div class="mrow"><span class="wic">${ic('cal')}</span><span class="grow"><b>${esc(c.name)}</b><span class="meta">${up} upcoming · updated ${msLabel(c.imported)}</span></span>
+    <p class="small muted" style="margin:10px 0 0;text-align:center">Pick the file your calendar exported (.ics, or Google's .zip). You can pick several.</p>
+    <div class="note" style="margin:12px 0 0"><b>This is a snapshot.</b> Changes you make in your calendar don't show up here on their own. Add the file again when your calendar changes and it replaces the old one.</div></div>`;
+  h += calStaleAlert();
+  if (cals.length) h += `<div class="card menu">${cals.map(c => { const up = c.events.filter(e => e.e > Date.now()).length; return `<div class="mrow"><span class="wic">${ic('cal')}</span><span class="grow"><b>${esc(c.name)}</b><span class="meta ${calAge(c) >= CAL_STALE_DAYS ? 'stale' : ''}">${up} upcoming · ${calAge(c) >= CAL_STALE_DAYS ? `updated ${calAge(c)} days ago, re-add to refresh` : `updated ${msLabel(c.imported)}`}</span></span>
     <button class="toggle ${c.on ? 'on' : ''}" data-act="calToggle" data-id="${c.id}" aria-label="On or off"><i></i></button><button class="mini" data-act="calDel" data-id="${c.id}" aria-label="Remove">${ic('x')}</button></div>`; }).join('')}</div>`;
   h += `<div class="card"><h3 class="ser" style="margin-bottom:8px">Getting the file</h3>
     <details><summary>Google</summary><p class="steps">calendar.google.com → Settings → <b>Import &amp; export</b> → <b>Export</b>. Add the .zip here as is.</p></details>
     <details><summary>Outlook</summary><p class="steps">Outlook.com → Settings → Calendar → <b>Shared calendars</b> → publish → open the <b>ICS</b> link to download. Or in the Outlook app: File → <b>Save Calendar</b>.</p></details>
     <details><summary>Apple</summary><p class="steps">On a Mac: Calendar → File → Export → <b>Export…</b>. AirDrop it to your phone and add it here.</p></details>
-    <p class="small muted" style="margin:10px 0 0">When your calendar changes, add the new file again and it replaces the old one. Read-only, and it stays on this phone.</p></div>`;
+    <p class="small muted" style="margin:10px 0 0">Read-only, and it stays on this phone.</p></div>`;
   return h;
 }
 function openAdd(prefill) {
