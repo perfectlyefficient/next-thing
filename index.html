@@ -178,6 +178,7 @@ input[type=time],input[type=datetime-local],input[type=number],input[type=date]{
 .daypills,.chiprow{display:flex;gap:8px;overflow-x:auto;margin:0 -16px 10px;padding:0 16px 4px;scrollbar-width:none}
 .daypills::-webkit-scrollbar,.chiprow::-webkit-scrollbar{display:none}
 .daypills button,.chiprow button{flex:none;padding:9px 16px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-weight:600;font-size:14px}
+.daypills button.has:not(.on){border-color:var(--acc);color:var(--acc)}
 .daypills button.on,.chiprow button.on{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}
 /* timeline */
 .timeline{position:relative;margin-bottom:8px}
@@ -1015,7 +1016,7 @@ function buildSchedule() {
   for (const u of units) { u.deps = []; if (u.i > 0) u.deps.push(byTask[u.t.id][u.i - 1]); for (const pid of (u.t.after || [])) { const pu = byTask[pid]; if (pu) u.deps.push(pu.length === u.n ? pu[u.i] : pu[pu.length - 1]); } }
   const days = {}; const order = []; let pending = units.slice();
   const A = (di, m) => di * 10000 + m;
-  for (let di = 0; di < 7 && (pending.length || di === 0); di++) {
+  for (let di = 0; di < 7; di++) {
     const d = keyPlus(T, di); const ev = []; order.push(d);
     let wins;
     if (di === 0) { let st = Math.ceil((min + 1) / 5) * 5; if (S.busyUntil && S.busyUntil.day === T) st = Math.max(st, S.busyUntil.min); wins = st < stopMin() ? [[st, stopMin()]] : []; }
@@ -1032,7 +1033,8 @@ function buildSchedule() {
       while (t < b && pending.length) {
         const depsOk = u => u.deps.every(x => x.abs != null);
         const readyAt = u => u.deps.reduce((m, x) => Math.max(m, x.abs + x.est + x.wait), -1);
-        const ready = pending.filter(u => depsOk(u) && readyAt(u) <= A(di, t) && (u.est <= b - t || (u.est > 240 && t === a)));
+        const notBefore = u => (u.t.slot && u.t.slot.day > T) ? u.t.slot.day : T;
+        const ready = pending.filter(u => notBefore(u) <= d && depsOk(u) && readyAt(u) <= A(di, t) && (u.est <= b - t || (u.est > 240 && t === a)));
         if (!ready.length) {
           const waits = pending.filter(depsOk).map(readyAt).filter(r => r > A(di, t) && r < A(di, b));
           if (waits.length) { t = Math.ceil((Math.min(...waits) - A(di, 0)) / 5) * 5; continue; }
@@ -1050,7 +1052,7 @@ function buildSchedule() {
     }
     ev.sort((x, y) => x.start - y.start); days[d] = ev;
   }
-  const v = { days, order: order.filter(d => days[d] && days[d].length), unscheduled: [...new Set(pending.map(u => u.t))], firstToday: (days[T] || []).filter(e => e.type === 'task') };
+  const v = { days, order, busyDays: order.filter(d => days[d] && days[d].length), unscheduled: [...new Set(pending.map(u => u.t))], firstToday: (days[T] || []).filter(e => e.type === 'task') };
   schedMemo = { k: key, v };
   return v;
 }
@@ -1925,7 +1927,7 @@ function viewSchedule() {
   const days = sc.order.length ? sc.order : [T];
   const day = days.includes(UI.schedDay) ? UI.schedDay : days[0];
   const ev = sc.days[day] || [];
-  h += `<div class="daypills">${days.map(d => `<button class="${d === day ? 'on' : ''}" data-act="schedDay" data-v="${d}">${d === T ? 'Today' : d === keyPlus(T, 1) ? 'Tomorrow' : DSHORT[fromKey(d).getDay()][0].toUpperCase() + DSHORT[fromKey(d).getDay()].slice(1)}</button>`).join('')}</div>`;
+  h += `<div class="daypills">${days.map(d => `<button class="${d === day ? 'on' : ''} ${(sc.days[d] || []).some(e => e.type === 'task') ? 'has' : ''}" data-act="schedDay" data-v="${d}">${d === T ? 'Today' : d === keyPlus(T, 1) ? 'Tomorrow' : DSHORT[fromKey(d).getDay()][0].toUpperCase() + DSHORT[fromKey(d).getDay()].slice(1)}</button>`).join('')}</div>`;
   const taskMin = ev.filter(e => e.type === 'task').reduce((a, e) => a + e.end - e.start, 0);
   h += `<div class="row between" style="margin:4px 2px 10px"><h3 class="ser big2">${day === T ? 'Today' : dayLabel(day)[0].toUpperCase() + dayLabel(day).slice(1)}</h3><span class="muted">${fmtDur(taskMin)} scheduled</span></div>`;
   const chain = day === T ? schedChain() : [];
@@ -2402,7 +2404,7 @@ document.addEventListener('click', async e => {
       break;
     }
     case 'pin': { const t = S.tasks.find(x => x.id === id); t.pin = b.dataset.pin; if (t.pin === 'later') t.droppy = false; save(); closeSheet(); render(); break; }
-    case 'moveTask': { const t = S.tasks.find(x => x.id === id); t.slot = nextFree(t.est); t.pin = null; t.roll = (t.roll || 0) + 1; if (t.status === 'missed') t.status = 'open'; save(); closeSheet(); toast(`moved to ${dayLabel(t.slot.day)} ${fmtClock(t.slot.min)}.`); render(); break; }
+    case 'moveTask': { const t = S.tasks.find(x => x.id === id); t.slot = nextFree(t.est); UI.schedDay = t.slot.day; t.pin = null; t.roll = (t.roll || 0) + 1; if (t.status === 'missed') t.status = 'open'; save(); closeSheet(); toast(`moved to ${dayLabel(t.slot.day)} ${fmtClock(t.slot.min)}.`); render(); break; }
     case 'markDone': { const t = S.tasks.find(x => x.id === id); t.status = 'done'; t.doneAt = Date.now(); t.doneDay = T; t.actual = t.est; t.est0 = t.est; save(); closeSheet(); toast(`${shortName(t.title)}: marked done.`); render(); break; }
     case 'drop': { const t = S.tasks.find(x => x.id === id); t.status = 'dropped'; save(); closeSheet(); toast(`${shortName(t.title)} dropped. it's off your plate.`); render(); break; }
     case 'handoff': { const t = S.tasks.find(x => x.id === id); t.status = 'dropped'; save(); closeSheet(); render(); const lastP = (S.waiting[S.waiting.length - 1] || {}).person; openAdd(`I need ${lastP ? 'my ' + lastP : 'my partner'} to ${t.title.toLowerCase()} by `); break; }
