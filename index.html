@@ -5,190 +5,291 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Next Thing">
-<meta name="theme-color" content="#0b0a11">
+<meta name="theme-color" content="#f3efe7">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
 <title>Next Thing</title>
 <style>
 :root{
-  --bg:#f4f3f8; --bg2:#ebe8f5; --card:#ffffff; --ink:#15131f; --sub:#6b6880; --line:#e6e3ee;
-  --acc:#6d4aff; --acc2:#00b89c; --acc-ink:#ffffff; --acc-soft:#ece7ff;
-  --gold:#e59a00; --gold-soft:#fff3d6; --warn:#e07800; --warn-soft:#fff0e0; --bad:#e5383b; --bad-soft:#ffe5e5;
-  --good:#0f9d63; --good-soft:#dcf7ea; --chip:#efedf5; --glow:rgba(109,74,255,.28);
-  --r:20px; --shadow:0 1px 2px rgba(20,16,40,.04),0 8px 24px rgba(20,16,40,.06);
+  --bg:#f3efe7; --card:#fbf9f4; --ink:#2b2924; --sub:#7f796d; --line:#e6dfd2;
+  --acc:#5f6e3a; --acc2:#7b8a50; --acc-ink:#ffffff; --acc-soft:#e4e8d4; --sage:#dfe5cd;
+  --gold:#b0841a; --gold-soft:#f3e9d0; --warn:#b2651c; --warn-soft:#f6e7d4; --bad:#ad3f2e; --bad-soft:#f5e0d9;
+  --good:#4d7a33; --good-soft:#e2ecd5; --chip:#ece6d9; --shadow:0 1px 2px rgba(60,50,30,.04),0 6px 20px rgba(60,50,30,.05);
+  --serif:"New York",ui-serif,"Iowan Old Style",Georgia,serif;
+  --t-laundry:#f0e6d5; --t-kitchen:#e2e8d2; --t-clean:#e4e9e1; --t-kid:#f2e2db; --t-errands:#e1e6e9; --t-admin:#ebe6da; --t-work:#e5e2d9; --t-self:#efe1dc; --t-other:#ebe6dc;
 }
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]){
-    --bg:#0b0a11; --bg2:#151226; --card:#15131e; --ink:#f3f1fb; --sub:#9b97ae; --line:#262337;
-    --acc:#8c6dff; --acc2:#27e0bf; --acc-ink:#ffffff; --acc-soft:#221c3d;
-    --gold:#ffc94a; --gold-soft:#2e2510; --warn:#ffa94d; --warn-soft:#2d1f10; --bad:#ff6b6b; --bad-soft:#2f1517;
-    --good:#3ddc97; --good-soft:#11291f; --chip:#211e2d; --glow:rgba(140,109,255,.35); --shadow:none;
+    --bg:#161411; --card:#211e19; --ink:#efe9de; --sub:#a29a8b; --line:#332f28;
+    --acc:#a7b674; --acc2:#8a9a58; --acc-ink:#1b1d12; --acc-soft:#2c3021; --sage:#2c3022;
+    --gold:#dab35b; --gold-soft:#332a17; --warn:#e2a15c; --warn-soft:#352819; --bad:#e58a77; --bad-soft:#3a221d;
+    --good:#9cc47e; --good-soft:#233020; --chip:#2b2721; --shadow:none;
+    --t-laundry:#2f2a21; --t-kitchen:#272c20; --t-clean:#252a25; --t-kid:#30251f; --t-errands:#22272a; --t-admin:#2b2822; --t-work:#2a2823; --t-self:#2f2422; --t-other:#29261f;
   }
 }
 :root[data-theme="dark"]{
-  --bg:#0b0a11; --bg2:#151226; --card:#15131e; --ink:#f3f1fb; --sub:#9b97ae; --line:#262337;
-  --acc:#8c6dff; --acc2:#27e0bf; --acc-ink:#ffffff; --acc-soft:#221c3d;
-  --gold:#ffc94a; --gold-soft:#2e2510; --warn:#ffa94d; --warn-soft:#2d1f10; --bad:#ff6b6b; --bad-soft:#2f1517;
-  --good:#3ddc97; --good-soft:#11291f; --chip:#211e2d; --glow:rgba(140,109,255,.35); --shadow:none;
+  --bg:#161411; --card:#211e19; --ink:#efe9de; --sub:#a29a8b; --line:#332f28;
+  --acc:#a7b674; --acc2:#8a9a58; --acc-ink:#1b1d12; --acc-soft:#2c3021; --sage:#2c3022;
+  --gold:#dab35b; --gold-soft:#332a17; --warn:#e2a15c; --warn-soft:#352819; --bad:#e58a77; --bad-soft:#3a221d;
+  --good:#9cc47e; --good-soft:#233020; --chip:#2b2721; --shadow:none;
+  --t-laundry:#2f2a21; --t-kitchen:#272c20; --t-clean:#252a25; --t-kid:#30251f; --t-errands:#22272a; --t-admin:#2b2822; --t-work:#2a2823; --t-self:#2f2422; --t-other:#29261f;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html{background:var(--bg)}
-body{margin:0;color:var(--ink);background:radial-gradient(1200px 500px at 50% -200px,var(--bg2),var(--bg) 70%) fixed,var(--bg);
-  font:17px/1.4 ui-rounded,"SF Pro Rounded",-apple-system,BlinkMacSystemFont,system-ui,sans-serif;
-  padding:calc(env(safe-area-inset-top) + 8px) 16px calc(env(safe-area-inset-bottom) + 100px);min-height:100vh;overflow-x:hidden}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:16px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;padding:calc(env(safe-area-inset-top) + 10px) 16px calc(env(safe-area-inset-bottom) + 104px);min-height:100vh;overflow-x:hidden;-webkit-font-smoothing:antialiased}
 main{max-width:560px;margin:0 auto}
-header{display:flex;align-items:center;justify-content:space-between;margin:4px 0 14px}
-header h1{font-size:24px;margin:0;letter-spacing:-.02em;font-weight:800;background:linear-gradient(90deg,var(--acc),var(--acc2));-webkit-background-clip:text;background-clip:text;color:transparent}
-header .clock{color:var(--sub);font-size:14px;font-weight:600}
-button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
-.iconbtn{width:42px;height:42px;border-radius:14px;display:grid;place-items:center;background:var(--chip)}
-.iconbtn.sm{width:34px;height:34px;border-radius:10px;font-weight:800}
-.card{background:var(--card);border-radius:var(--r);padding:16px;margin:0 0 12px;box-shadow:var(--shadow);border:1px solid var(--line)}
-.card h2{font-size:12px;text-transform:uppercase;letter-spacing:.12em;color:var(--sub);margin:0 0 8px;font-weight:800}
-.card h3{font-size:20px;margin:0 0 6px;font-weight:800}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0;text-align:inherit}
+a{color:var(--acc)}
+.ic{width:20px;height:20px;flex:none;vertical-align:-4px}
+.ic.gold{color:var(--gold)}
+/* header */
+#hdr{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:6px 2px 16px;min-height:44px}
+#hdr h1{font-family:var(--serif);font-weight:600;font-size:32px;letter-spacing:-.01em;margin:0;line-height:1.1}
+#hdr .hsub2{color:var(--sub);font-size:15px;margin-top:4px}
+#hdr.subhead{display:grid;grid-template-columns:44px 1fr 44px}
+#hdr.subhead h1{font-size:22px;text-align:center}
+.back{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--chip)}
+.iconbtn{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:var(--chip);flex:none}
+.iconbtn.sm{width:34px;height:34px}
+/* type */
+.ser{font-family:var(--serif);font-weight:600;font-size:20px;margin:0}
+.ser.big2{font-size:26px}
 .muted{color:var(--sub)} .small{font-size:14px}
-.big{font-size:21px;font-weight:800;line-height:1.25;letter-spacing:-.01em}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:48px;padding:0 18px;border-radius:14px;background:var(--chip);font-weight:700;text-decoration:none;color:var(--ink);transition:transform .08s}
-.btn:active{transform:scale(.97)}
-.btn.pri{background:linear-gradient(135deg,var(--acc),color-mix(in srgb,var(--acc) 55%,var(--acc2)));color:var(--acc-ink);box-shadow:0 6px 18px var(--glow)}
-.btn.go{min-height:60px;font-size:19px;letter-spacing:.01em;border-radius:16px}
-.btn.warn{background:var(--warn-soft);color:var(--warn)}
-.btn.bad{background:var(--bad-soft);color:var(--bad)}
-.btn.wide{width:100%}
-.btn.sm{min-height:38px;padding:0 12px;font-size:15px;border-radius:11px}
+.big{font-size:19px;font-weight:600;line-height:1.3}
+.lbl{display:block;font-size:13px;color:var(--sub);margin:10px 0 6px}
+.foot{color:var(--sub);font-size:13px;text-align:center;margin:14px 8px}
+/* cards */
+.card{background:var(--card);border-radius:22px;padding:16px;margin:0 0 12px;box-shadow:var(--shadow);border:1px solid var(--line)}
+.card.slim{padding:12px 14px}
+.card h2,.sechead h2{font-size:12px;text-transform:uppercase;letter-spacing:.1em;color:var(--sub);margin:0 0 8px;font-weight:700}
+.card h3{font-size:19px;margin:0 0 6px}
+.sechead{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.sechead h2{margin:0}
+.link{color:var(--acc);font-weight:600;font-size:15px}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .row.split>*{flex:1}
-.stack>*+*{margin-top:10px}
-textarea,input,select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:12px;width:100%}
-textarea:focus,input:focus,select:focus{outline:2px solid var(--acc);outline-offset:0}
-textarea{resize:none;min-height:84px}
+.row.between,.between{justify-content:space-between}
+.stack>*+*{margin-top:8px}
+/* buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 18px;border-radius:999px;background:var(--chip);font-weight:600;text-decoration:none;color:var(--ink);text-align:center;transition:transform .08s}
+.btn:active,.play:active,.qchip:active,.hbtn:active{transform:scale(.97)}
+.btn.pri{background:var(--acc);color:var(--acc-ink)}
+.btn.go{min-height:56px;font-size:17px}
+.btn.warn{background:var(--warn-soft);color:var(--warn)}
+.btn.bad{background:var(--bad-soft);color:var(--bad)}
+.btn.ghost{background:transparent;color:var(--sub)}
+.btn.wide{width:100%}
+.btn.sm{min-height:36px;padding:0 14px;font-size:14px}
+.round{width:44px;height:44px;border-radius:50%;background:var(--chip);font-weight:700}
+/* inputs */
+textarea,input,select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:12px 14px;width:100%}
+textarea:focus,input:focus,select:focus{outline:2px solid var(--acc);outline-offset:-1px}
+textarea{resize:none;min-height:96px;padding-right:56px}
 input[type=time],input[type=datetime-local],input[type=number],input[type=date]{min-height:46px}
 .inputwrap{position:relative}
-.mic{position:absolute;right:8px;bottom:8px;width:44px;height:44px;border-radius:50%;background:var(--chip);display:grid;place-items:center}
+.mic{position:absolute;right:8px;bottom:8px;width:42px;height:42px;border-radius:50%;background:var(--chip);display:grid;place-items:center}
 .mic.on{background:var(--bad);color:#fff}
-.timer{font-variant-numeric:tabular-nums;font-size:72px;font-weight:800;letter-spacing:-.03em;line-height:1;margin:10px 0 12px}
-.timer.over{color:var(--warn)}
-.bar{height:10px;border-radius:10px;background:var(--chip);overflow:hidden}
-.bar>i{display:block;height:100%;background:linear-gradient(90deg,var(--acc),var(--acc2));border-radius:10px;transition:width .4s}
+/* hero */
+.hero{border-radius:26px;padding:20px;margin:0 0 12px;color:#fff;background:linear-gradient(150deg,#6d7c45 0%,#55633a 60%,#4a5733 100%);box-shadow:0 10px 30px rgba(70,80,40,.22);position:relative;overflow:hidden}
+.hero::after{content:"";position:absolute;right:-60px;top:-60px;width:200px;height:200px;border-radius:50%;background:radial-gradient(closest-side,rgba(255,255,255,.14),transparent);pointer-events:none}
+.hero .eyebrow{font-size:14px;opacity:.85;font-weight:500;color:#fff;text-transform:none;letter-spacing:0}
+.htitle{font-family:var(--serif);font-weight:600;font-size:30px;line-height:1.12;margin:4px 0 8px;overflow-wrap:anywhere}
+.htitle.dark{font-size:24px;margin:2px 0 6px}
+.hmeta{display:flex;align-items:center;gap:6px;font-size:15px;opacity:.92}
+.hsub{font-size:14px;opacity:.78;margin-top:6px}
+.hbtn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;margin-top:16px;min-height:54px;border-radius:999px;background:#fbf9f4;color:#3f4a26;font-weight:700;font-size:17px}
+.hlinks{display:flex;gap:18px;justify-content:center;margin-top:12px}
+.hlinks button{font-size:14px;opacity:.85;color:inherit;text-decoration:underline;text-underline-offset:3px}
+.hlinks.dark button{color:var(--sub)}
+.hnote{margin-top:10px;background:rgba(255,255,255,.14);border-radius:14px;padding:10px 12px;font-size:14px}
+/* alerts + notes */
+.alert{display:flex;align-items:center;gap:12px;width:100%;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px 14px;margin:0 0 10px;font-size:14px;line-height:1.35}
+.alert>div{flex:1}
+.alert>.ic{color:var(--acc)}
+.alert.bad{background:var(--bad-soft);border-color:transparent}.alert.bad>.ic{color:var(--bad)}
+.note{padding:10px 12px;background:var(--acc-soft);border-radius:14px;margin:8px 0;font-size:14px}
+.note.warn{background:var(--warn-soft)} .note.bad{background:var(--bad-soft)} .note.good{background:var(--good-soft)}
+.callout{border-radius:16px;padding:12px;margin-top:12px;background:var(--warn-soft)}
+.callout b{color:var(--warn);font-weight:600}
+.nudge .kind{display:none}
+.empty{display:flex;gap:14px;align-items:center;padding:20px;color:var(--ink);background:var(--card);border:1px dashed var(--line);border-radius:22px;margin-bottom:12px}
+.empty .ic{width:28px;height:28px;color:var(--acc)}
+.welcome p{margin:4px 0 6px}
+/* progress + stats */
+.bar{height:8px;border-radius:8px;background:var(--chip);overflow:hidden}
+.bar.thick{height:12px;margin-top:12px}
+.bar>i{display:block;height:100%;background:var(--acc);border-radius:8px;transition:width .4s}
 .bar.warn>i{background:var(--warn)}
-.bar.xp{height:12px}.bar.xp>i{background:linear-gradient(90deg,var(--gold),#ff8a3d)}
-.callout{border-radius:14px;padding:12px;margin-top:12px;background:var(--warn-soft);color:var(--ink)}
-.callout b{color:var(--warn)}
-.note{border-left:4px solid var(--acc);padding:10px 12px;background:var(--acc-soft);border-radius:12px;margin:8px 0}
-.note.warn{border-color:var(--warn);background:var(--warn-soft)}
-.note.bad{border-color:var(--bad);background:var(--bad-soft)}
-.note.good{border-color:var(--good);background:var(--good-soft)}
-.nudge .kind{font-size:11px;text-transform:uppercase;letter-spacing:.12em;color:var(--sub);font-weight:800}
-.nudge.question{border-style:dashed}
-.nudge.challenge{border-color:var(--acc)}
-.nudge.checkin{background:transparent;box-shadow:none}
-.card.challenge{border:1px solid transparent;background:linear-gradient(var(--card),var(--card)) padding-box,linear-gradient(135deg,var(--acc),var(--acc2)) border-box}
-.hudtop{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
-.tag{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.1em;color:var(--acc)}
+.bar.xp>i{background:var(--gold)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:0 0 12px}
+.stats>div{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px 4px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:2px;box-shadow:var(--shadow)}
+.stats .ic{width:22px;height:22px;color:var(--acc)} .stats .ic.gold{color:var(--gold)}
+.stats b{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums;margin-top:4px}
+.stats i{font-style:normal;font-size:12px;color:var(--sub)}
+/* quick add */
+.qa{display:flex;flex-wrap:wrap;gap:8px}
+.qchip{display:inline-flex;align-items:center;gap:6px;padding:9px 13px;border-radius:999px;background:var(--bg);border:1px solid var(--line);font-size:14px;font-weight:500}
+.qchip .ic{width:17px;height:17px;color:var(--acc)}
+.qchip.edit{border-style:dashed}.qchip.edit .ic{color:var(--bad)}
+/* today list */
+.tlist{list-style:none;margin:0;padding:0}
+.trow{display:flex;align-items:center;gap:12px;padding:11px 0;border-top:1px solid var(--line)}
+.trow:first-child{border-top:0}
+.cbox{width:26px;height:26px;flex:none;border-radius:8px;border:2px solid var(--line);display:grid;place-items:center;background:var(--card)}
+.cbox.on{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}.cbox .ic{width:16px;height:16px}
+.tbody{flex:1;min-width:0;display:flex;align-items:center;gap:10px}
+.tbody>span:last-child{display:flex;flex-direction:column;min-width:0}
+.tbody .cat .ic{width:18px;height:18px;color:var(--sub)}
+.t{font-weight:600;overflow-wrap:anywhere}
+.meta{font-size:13px;color:var(--sub);display:block}
+.meta.wait{color:var(--acc)}.meta.wait .ic{width:14px;height:14px;vertical-align:-2px}
+.trow.done .t{text-decoration:line-through;color:var(--sub);font-weight:500}
+.play{width:38px;height:38px;flex:none;border-radius:50%;display:grid;place-items:center;background:var(--acc-soft);color:var(--acc)}
+.play .ic{width:16px;height:16px;margin-left:2px}
+.qty{display:inline-block;font-size:12px;font-weight:700;padding:1px 7px;border-radius:8px;background:var(--acc-soft);color:var(--acc);vertical-align:1px}
+/* lists (plan) */
 .list{list-style:none;margin:0;padding:0}
 .list li{display:flex;gap:10px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
 .list li:first-child{border-top:0}
-.list li.cathead,.cathead{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.1em;color:var(--sub);padding:14px 0 2px;border-top:0}
+.list li.cathead,.cathead{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--sub);padding:14px 0 2px;border-top:0}
+.cathead .ic{width:15px;height:15px}
 .list li.cathead + li{border-top:0}
-.list .grow{flex:1;min-width:0}
-.list .t{font-weight:700;overflow-wrap:anywhere}
-.qty{display:inline-block;font-size:13px;font-weight:800;padding:1px 7px;border-radius:8px;background:var(--acc-soft);color:var(--acc);vertical-align:2px}
-.pill{display:inline-block;font-size:12px;font-weight:700;padding:3px 8px;border-radius:999px;background:var(--chip);color:var(--sub);margin:2px 4px 0 0}
-.pill.warn{background:var(--warn-soft);color:var(--warn)}
-.pill.bad{background:var(--bad-soft);color:var(--bad)}
-.pill.good{background:var(--good-soft);color:var(--good)}
-.pill.gold{background:var(--gold-soft);color:var(--gold)}
+.list .grow,.grow{flex:1;min-width:0}
+.list .btn.sm.pri{background:var(--acc-soft);color:var(--acc)}
+.pill{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px;background:var(--chip);color:var(--sub);margin:3px 4px 0 0}
+.pill .ic{width:13px;height:13px}
+.pill.warn{background:var(--warn-soft);color:var(--warn)} .pill.bad{background:var(--bad-soft);color:var(--bad)} .pill.good{background:var(--good-soft);color:var(--good)} .pill.gold{background:var(--gold-soft);color:var(--gold)}
 .chips{display:flex;gap:6px;flex-wrap:wrap}
-.chip{padding:8px 12px;border-radius:999px;background:var(--chip);font-size:15px;font-weight:700}
+.chip{padding:8px 13px;border-radius:999px;background:var(--chip);font-size:14px;font-weight:600}
 .chip.on{background:var(--acc);color:var(--acc-ink)}
-/* race HUD */
-.hud{position:relative;overflow:hidden}
-.hud .timer{font-size:80px}
-.hud.ahead .timer{color:var(--good);text-shadow:0 0 24px color-mix(in srgb,var(--good) 35%,transparent)}
+/* segmented + pills */
+.seg{display:flex;background:var(--chip);border-radius:999px;padding:4px;margin-bottom:14px}
+.seg button{flex:1;padding:11px;border-radius:999px;font-weight:600;color:var(--sub);text-align:center}
+.seg button.on{background:var(--acc);color:var(--acc-ink)}
+.segm{display:inline-flex;background:var(--chip);border-radius:999px;padding:3px}
+.segm button{padding:7px 12px;border-radius:999px;font-size:13px;font-weight:600;color:var(--sub)}
+.segm button.on{background:var(--card);color:var(--ink);box-shadow:var(--shadow)}
+.stepper{display:inline-flex;align-items:center;gap:4px;background:var(--chip);border-radius:999px;padding:3px}
+.stepper button{width:32px;height:32px;border-radius:50%;font-weight:700;text-align:center}
+.stepper b{min-width:30px;text-align:center}
+.daypills,.chiprow{display:flex;gap:8px;overflow-x:auto;margin:0 -16px 10px;padding:0 16px 4px;scrollbar-width:none}
+.daypills::-webkit-scrollbar,.chiprow::-webkit-scrollbar{display:none}
+.daypills button,.chiprow button{flex:none;padding:9px 16px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-weight:600;font-size:14px}
+.daypills button.on,.chiprow button.on{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}
+/* timeline */
+.timeline{position:relative;margin-bottom:8px}
+.timeline::before{content:"";position:absolute;left:61px;top:6px;bottom:6px;width:1px;background:var(--line)}
+.tlrow{display:flex;gap:12px;margin-bottom:8px}
+.tt{width:52px;flex:none;text-align:right;font-size:13px;color:var(--sub);padding-top:12px;font-variant-numeric:tabular-nums}
+.blk{flex:1;min-width:0;display:flex;align-items:flex-start;gap:10px;padding:12px;border-radius:18px;background:var(--t-other)}
+.blk .cat{padding-top:1px}.blk .cat .ic{color:var(--acc)}
+.bbody{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.bact{display:flex;gap:6px;align-items:center}
+.mini{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;color:var(--sub)}
+.mini .ic{width:17px;height:17px}
+.blk.fixed{background:var(--gold-soft)}.blk.fixed .cat .ic{color:var(--gold)}
+.blk.quest{background:var(--sage)}
+.c-laundry{background:var(--t-laundry)}.c-kitchen{background:var(--t-kitchen)}.c-clean{background:var(--t-clean)}.c-kid{background:var(--t-kid)}.c-errands{background:var(--t-errands)}.c-admin{background:var(--t-admin)}.c-work{background:var(--t-work)}.c-self{background:var(--t-self)}
+.blk .play{background:var(--card)}
+.free{flex:1;border-radius:14px;padding:8px 12px;font-size:13px;color:var(--sub);background:repeating-linear-gradient(135deg,transparent 0 8px,var(--chip) 8px 9px);border:1px dashed var(--line)}
+/* trophies */
+.trophyhero{text-align:center;padding:18px 0 22px}
+.trophyhero .trophy{width:96px;height:96px;margin:0 auto 8px;display:block;filter:drop-shadow(0 8px 18px rgba(176,132,26,.3))}
+.tcount{font-family:var(--serif);font-size:52px;font-weight:600;line-height:1}
+.wins{list-style:none;margin:0;padding:0}
+.wins li{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+.wins li:first-child{border-top:0}
+.wic{width:42px;height:42px;flex:none;border-radius:50%;display:grid;place-items:center;background:var(--chip);color:var(--acc)}
+.wins b{display:block;font-weight:600}
+.when{font-size:13px;color:var(--sub)}
+.gain{flex:none;font-size:13px;font-weight:700;padding:5px 10px;border-radius:999px;background:var(--acc-soft);color:var(--acc);font-variant-numeric:tabular-nums}
+.gain.flat{background:var(--chip);color:var(--sub)}
+/* you menu */
+.card.menu{padding:4px 14px}
+.mrow{display:flex;align-items:center;gap:12px;width:100%;padding:12px 0;border-top:1px solid var(--line)}
+.mrow:first-child{border-top:0}
+.mrow b{display:block;font-weight:600}
+.badge{min-width:22px;height:22px;padding:0 7px;border-radius:999px;background:var(--gold);color:#fff;font-size:12px;font-weight:700;display:grid;place-items:center}
+.chev{color:var(--sub);width:18px;height:18px}
+/* run HUD */
+.hud .timer{font-size:68px}
+.hudtop{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
+.tag{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--acc)}
+.tag .ic{width:16px;height:16px}
+.timer{font-variant-numeric:tabular-nums;font-size:60px;font-weight:600;letter-spacing:-.03em;line-height:1;margin:8px 0 12px}
+.timer.over{color:var(--warn)}
+.hud.ahead .timer{color:var(--good)}
 .hud.behind .bar>i{background:var(--warn)}
-.pace{display:inline-block;margin-top:10px;font-weight:800;font-size:15px;padding:5px 10px;border-radius:999px;background:var(--chip);color:var(--sub)}
+.pace{display:inline-block;margin-top:10px;font-weight:700;font-size:14px;padding:5px 11px;border-radius:999px;background:var(--chip);color:var(--sub)}
 .pace.ahead{background:var(--good-soft);color:var(--good)} .pace.behind{background:var(--warn-soft);color:var(--warn)}
 .now{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
-.stat{display:flex;flex-direction:column;line-height:1.1}.stat b{font-variant-numeric:tabular-nums;font-size:18px}.stat i{font-style:normal;font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--sub);font-weight:700}
+.now .big .ic{color:var(--acc)}
+.stat{display:flex;flex-direction:column;line-height:1.1}.stat b{font-variant-numeric:tabular-nums;font-size:18px}.stat i{font-style:normal;font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--sub);font-weight:600}
 .stat.gold b{color:var(--gold)}
 .splits{margin-top:12px}
 .sp{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-top:1px solid var(--line);font-variant-numeric:tabular-nums;font-size:15px}
-.sp.cur{font-weight:800;color:var(--acc)} .sp.skipped,.sp.left{color:var(--sub)}
-.sp em{font-style:normal;font-weight:800;font-size:13px;margin-left:6px}
+.sp .ic{width:15px;height:15px}
+.sp.cur{font-weight:700;color:var(--acc)} .sp.skipped,.sp.left{color:var(--sub)}
+.sp em{font-style:normal;font-weight:700;font-size:13px;margin-left:6px}
 em.up{color:var(--good)} em.down{color:var(--warn)}
-.result.win{border:1px solid transparent;background:linear-gradient(var(--card),var(--card)) padding-box,linear-gradient(135deg,var(--gold),#ff8a3d) border-box}
-.trophy{width:30px;height:30px;vertical-align:-6px;margin-right:6px;filter:drop-shadow(0 2px 6px rgba(245,166,35,.45))}
+.result.win{border-color:var(--gold)}
+.trophy{width:28px;height:28px;vertical-align:-6px;margin-right:6px}
 .trophy.sm{width:18px;height:18px;vertical-align:-3px;margin:0}
 .winbox{text-align:center;max-width:440px;margin:0 auto}
-.winbox .trophy{width:120px;height:120px;margin:0 auto 10px;display:block;animation:pop .6s cubic-bezier(.2,1.6,.4,1) both,glow 2.4s ease-in-out infinite}
-.eyebrow{font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:.16em;color:var(--gold)}
-@keyframes pop{from{transform:scale(.3) rotate(-12deg);opacity:0}to{transform:none;opacity:1}}
-@keyframes glow{50%{filter:drop-shadow(0 0 28px rgba(255,201,74,.75))}}
+.winbox .trophy{width:116px;height:116px;margin:0 auto 12px;display:block;animation:pop .6s cubic-bezier(.2,1.6,.4,1) both}
+.eyebrow{font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.14em;color:var(--gold)}
+@keyframes pop{from{transform:scale(.4);opacity:0}to{transform:none;opacity:1}}
 @media (prefers-reduced-motion: reduce){.winbox .trophy{animation:none}}
 /* quests */
-.pagehead{margin:2px 2px 14px}.pagehead .sub{color:var(--sub);font-size:15px;margin-top:4px}
+.pagehead{display:none}
 .quest .pct{font-variant-numeric:tabular-nums;color:var(--gold)}
 .quest .bar{margin:6px 0 8px}
+.quest .tag .ic{color:var(--acc)}
 .qmsg.warn{color:var(--warn)} .qmsg.bad{color:var(--bad)} .qmsg.good{color:var(--sub)}
-/* scoreboard + trophy case */
-.scoreboard{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
-.scoreboard>div{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;text-align:center;box-shadow:var(--shadow)}
-.scoreboard b{display:block;font-size:30px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.1}
-.scoreboard i{font-style:normal;font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--sub);font-weight:800}
-.scoreboard .gold b{color:var(--gold)}
-.tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;margin-top:6px}
-.tcell{border-radius:14px;padding:10px 12px;background:linear-gradient(160deg,var(--gold-soft),transparent 80%);border:1px solid var(--line)}
-.tn{font-weight:700;font-size:14px;overflow-wrap:anywhere}.tb{font-size:24px;font-weight:800;color:var(--gold);font-variant-numeric:tabular-nums}.tl{font-size:12px;color:var(--sub)}
-/* chrome */
-nav{position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 8px);max-width:540px;margin:0 auto;display:flex;background:color-mix(in srgb,var(--card) 82%,transparent);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border:1px solid var(--line);border-radius:22px;padding:6px 4px;z-index:5;box-shadow:0 10px 30px rgba(0,0,0,.18)}
-nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;font-weight:700;color:var(--sub);padding:6px 0;position:relative;border-radius:16px}
-nav button svg{width:24px;height:24px}
-nav button.on{color:var(--acc);background:var(--acc-soft)}
-nav .dot{position:absolute;top:4px;right:calc(50% - 18px);width:8px;height:8px;border-radius:50%;background:var(--gold)}
-.sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:20;display:none;align-items:flex-end;justify-content:center}
-.sheet-bg.show{display:flex}
-.sheet{background:var(--card);width:100%;max-width:560px;border-radius:24px 24px 0 0;padding:20px 16px calc(env(safe-area-inset-bottom) + 20px);max-height:92vh;overflow:auto}
-.sheet h3{margin:0 0 10px;font-size:21px;font-weight:800}
-.full{position:fixed;inset:0;z-index:30;background:radial-gradient(800px 500px at 50% 20%,var(--bg2),var(--bg));display:none;flex-direction:column;justify-content:center;padding:32px 24px calc(env(safe-area-inset-bottom) + 32px)}
-.full.show{display:flex}
-.full .huge{font-size:34px;font-weight:800;line-height:1.15;letter-spacing:-.02em;margin-top:6px}
-.toast{position:fixed;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom) + 96px);background:var(--ink);color:var(--bg);padding:14px 16px;border-radius:16px;z-index:40;transform:translateY(20px);opacity:0;transition:.25s;pointer-events:none;max-width:560px;margin:0 auto;font-weight:600}
-.toast.show{transform:none;opacity:1}
-.sep{height:1px;background:var(--line);margin:12px 0}
 .blocks .b{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}
 .blocks .b:first-child{border-top:0}
-details summary{cursor:pointer;color:var(--sub);font-size:15px;padding:4px 0;font-weight:700}
-a{color:var(--acc)}
-.seg{display:flex;background:var(--chip);border-radius:14px;padding:4px;margin-bottom:12px}
-.seg button{flex:1;padding:10px;border-radius:11px;font-weight:800;color:var(--sub)}
-.seg button.on{background:var(--card);color:var(--ink);box-shadow:var(--shadow)}
-.tl{display:flex;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
-.tl:first-child{border-top:0}
-.tl .tm{width:62px;flex:none;font-weight:800;font-variant-numeric:tabular-nums;font-size:14px;color:var(--acc)}
-.tl .tb2{flex:1;min-width:0}.tl .t{font-weight:700;overflow-wrap:anywhere}
-.tl.fixed .tm{color:var(--gold)} .tl.quest{opacity:.85} .tl.quest .tm{color:var(--sub)}
+.blocks .ic{width:16px;height:16px;color:var(--acc)}
+/* nav */
+nav{position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 8px);max-width:540px;margin:0 auto;display:flex;align-items:center;background:color-mix(in srgb,var(--card) 88%,transparent);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border:1px solid var(--line);border-radius:28px;padding:6px;z-index:5;box-shadow:0 10px 30px rgba(40,30,10,.12)}
+nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:600;color:var(--sub);padding:6px 0;position:relative;text-align:center}
+nav button .ic{width:24px;height:24px}
+nav button.on{color:var(--acc)}
+nav .fab{flex:none;width:58px;height:58px;margin:-22px 6px 0;border-radius:50%;background:var(--acc);color:var(--acc-ink);display:grid;place-items:center;box-shadow:0 8px 20px rgba(80,95,45,.35)}
+nav .fab .ic{width:26px;height:26px}
+nav .dot{position:absolute;top:4px;right:calc(50% - 16px);width:8px;height:8px;border-radius:50%;background:var(--gold)}
+/* sheets */
+.sheet-bg{position:fixed;inset:0;background:rgba(20,16,8,.42);z-index:20;display:none;align-items:flex-end;justify-content:center}
+.sheet-bg.show{display:flex}
+.sheet{background:var(--card);width:100%;max-width:560px;border-radius:28px 28px 0 0;padding:18px 16px calc(env(safe-area-inset-bottom) + 20px);max-height:92vh;overflow:auto}
+.sheet h3{margin:0 0 10px;font-size:21px;font-family:var(--serif);font-weight:600}
+.sheethead{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}.sheethead h3{margin:0}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:16px}
+.tiles button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 6px;border-radius:18px;background:var(--bg);border:1px solid var(--line);font-size:13px;font-weight:600;text-align:center}
+.tiles .ic{color:var(--acc);width:22px;height:22px}
+.full{position:fixed;inset:0;z-index:30;background:var(--bg);display:none;flex-direction:column;justify-content:center;padding:32px 24px calc(env(safe-area-inset-bottom) + 32px)}
+.full.show{display:flex}
+.full .huge{font-family:var(--serif);font-size:32px;font-weight:600;line-height:1.15;margin-top:6px}
+.toast{position:fixed;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom) + 100px);background:var(--ink);color:var(--bg);padding:13px 16px;border-radius:16px;z-index:40;transform:translateY(16px);opacity:0;transition:.25s;pointer-events:none;max-width:560px;margin:0 auto;font-size:15px}
+.toast.show{transform:none;opacity:1}
+.sep{height:1px;background:var(--line);margin:12px 0}
+details summary{cursor:pointer;color:var(--sub);font-size:15px;padding:4px 0;font-weight:600}
 </style>
 </head>
 <body>
 <main>
-  <header>
-    <div><h1 id="hdr">Next Thing</h1><div class="clock" id="clock"></div></div>
-    <button class="iconbtn" data-act="settings" aria-label="Settings">
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
-    </button>
-  </header>
+  <header id="hdr"></header>
   <div id="view"></div>
 </main>
 
 <nav id="nav">
-  <button data-tab="now"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>Now</button>
-  <button data-tab="plan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg>Plan</button>
-  <button data-tab="side"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 17.5 3 6V3h3l11.5 11.5M13 19l6-6M16 16l4 4M19 21l2-2"/></svg>Quests</button>
-  <button data-tab="wait"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 21l1.9-5.4A8 8 0 1 1 21 12z"/></svg>Waiting</button>
-  <button data-tab="recap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4zM17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg>Trophies</button>
+  <button data-tab="now"><span class="nic"></span>Home</button>
+  <button data-tab="plan"><span class="nic"></span>Plan</button>
+  <button class="fab" data-act="openAdd" aria-label="Add"><span class="nic"></span></button>
+  <button data-tab="trophies"><span class="nic"></span>Trophies</button>
+  <button data-tab="you"><span class="nic"></span>You</button>
 </nav>
 
 <div class="sheet-bg" id="sheetbg"><div class="sheet" id="sheet"></div></div>
@@ -320,17 +421,54 @@ const STUCK_GENERIC = [
   'say out loud what the very first move is. then do only that.',
   'set it up so future you can start. that counts.',
 ];
+const ICONS = {
+  basket: '<path d="M3 9h18l-2 10.5a1 1 0 0 1-1 .5H6a1 1 0 0 1-1-.5L3 9zM8 9l4-5 4 5M9 13v3M15 13v3"/>',
+  utensils: '<path d="M7 3v18M4.5 3v5a2.5 2.5 0 0 0 5 0V3M17 21V3c-2.2 0-3.5 2.5-3.5 6s1.3 4 3.5 4"/>',
+  sparkle: '<path d="M11 3l1.7 4.6L17.5 9l-4.8 1.6L11 15l-1.7-4.4L4.5 9l4.8-1.4zM18 14l.9 2.1L21 17l-2.1.9L18 20l-.9-2.1L15 17l2.1-.9z"/>',
+  baby: '<path d="M9.5 3h5M10 3v3l-2 3v11a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V9l-2-3V3M8 13h8"/>',
+  car: '<path d="M5 17v-5l2-5.5h10L19 12v5M3.5 12h17M3 17h18v2H3zM7.5 14.5h.01M16.5 14.5h.01"/>',
+  clip: '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2.5h6V4M9 10h6M9 14h4"/>',
+  brief: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18"/>',
+  heart: '<path d="M12 20s-7.5-4.5-7.5-10.2A4.2 4.2 0 0 1 12 7.3a4.2 4.2 0 0 1 7.5 2.5C19.5 15.5 12 20 12 20z"/>',
+  dot: '<circle cx="12" cy="12" r="3.5"/>',
+  trophy: '<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4zM17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/>',
+  bolt: '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',
+  clock: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9.5 2h5"/>',
+  target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
+  play: '<path d="M8 5.5v13l10.5-6.5z" fill="currentColor" stroke="none"/>',
+  check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  home: '<path d="M4 11l8-7 8 7v9a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1z"/>',
+  cal: '<rect x="4" y="5" width="16" height="16" rx="2.5"/><path d="M8 3v4M16 3v4M4 10h16"/>',
+  user: '<circle cx="12" cy="8" r="4"/><path d="M4.5 21c1.4-3.8 4.3-5.8 7.5-5.8s6.1 2 7.5 5.8"/>',
+  back: '<path d="M15 5l-7 7 7 7"/>', next: '<path d="M9 5l7 7-7 7"/>',
+  pin: '<path d="M12 16v6M8 3h8l-1 6 3 3.5H6L9 9z"/>',
+  hourglass: '<path d="M7 3h10M7 21h10M8 3c0 5 8 5 8 9s-8 4-8 9M16 3c0 5-8 5-8 9s8 4 8 9"/>',
+  mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
+  chat: '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 21l1.9-5.4A8 8 0 1 1 21 12z"/>',
+  moon: '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
+  flag: '<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>',
+  book: '<path d="M4 19V5a2 2 0 0 1 2-2h13v15H6a2 2 0 0 0-2 2zM8 7h7"/>',
+  tool: '<path d="M14.5 6.5a4 4 0 0 0 5 5L11 20a2.1 2.1 0 0 1-3-3l8.5-8.5a4 4 0 0 0-2-2z"/>',
+  pen: '<path d="M4 20l4-1 11-11-3-3L5 16zM14 7l3 3"/>',
+  coin: '<circle cx="12" cy="12" r="8.5"/><path d="M14.5 9.5c0-1-1-1.6-2.5-1.6s-2.5.7-2.5 1.7c0 2.6 5 1.3 5 3.9 0 1-1 1.8-2.5 1.8s-2.5-.7-2.5-1.6M12 6.5v1.4M12 15.9v1.6"/>',
+  music: '<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>',
+  leaf: '<path d="M5 19c0-8 6-14 15-14 0 9-6 15-14 15M5 19l7-7"/>',
+  gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+  x: '<path d="M6 6l12 12M18 6L6 18"/>', pause: '<path d="M9 5v14M15 5v14"/>', door: '<path d="M6 21V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v17M3 21h18M14 12h.01"/>', bell: '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0"/>'
+};
+const ic = (n, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n] || ICONS.dot}</svg>`;
 const CATS = [
-  { id: 'laundry', name: 'Laundry', icon: '🧺', re: /laundry|\bwash|dryer|\bfold|towel|sheets|\bloads?\b|put (it|clothes) away|hang (up )?clothes|\biron/ },
-  { id: 'kitchen', name: 'Kitchen', icon: '🍽️', re: /dish|kitchen|counter|cook|dinner|lunch|breakfast|meal|fridge|stove|oven|bottles/ },
-  { id: 'clean', name: 'Cleaning', icon: '🧽', re: /vacuum|sweep|\bmop|\bdust|bathroom|toilet|\btub|tidy|clean|declutter|trash|garbage|recycl|make (the |my )?bed|windows|organi[sz]e|closet|garage/ },
-  { id: 'kid', name: 'Kiddo', icon: '🍼', re: /baby|diaper|daycare|\bnap\b|toddler|\bkid|crib|stroller|pediatric|sippy|toys/ },
-  { id: 'errands', name: 'Errands', icon: '🚗', re: /grocer|\bstore\b|errand|return|post office|\bgas\b|\bcar\b|pick up|drop off|target|costco|walmart|pharmacy|\bship/ },
-  { id: 'admin', name: 'Admin', icon: '📋', re: /\bbill|\bpay\b|rent|budget|\btax|email|\bcall\b|appointment|\bbook\b|form|paperwork|insurance|schedule|renew/ },
-  { id: 'work', name: 'Work one-offs', icon: '💼', re: /\bwork\b|boss|meeting|client|report|\bdeck\b|presentation|proposal|office|coworker|timesheet/ },
-  { id: 'self', name: 'You', icon: '💪', re: /shower|workout|\bgym\b|exercise|\brun\b|yoga|stretch|walk|\bread\b|meds|skincare|hair|nails/ },
+  { id: 'laundry', name: 'Laundry', icon: ic('basket'), re: /laundry|\bwash|dryer|\bfold|towel|sheets|\bloads?\b|put (it|clothes) away|hang (up )?clothes|\biron/ },
+  { id: 'kitchen', name: 'Kitchen', icon: ic('utensils'), re: /dish|kitchen|counter|cook|dinner|lunch|breakfast|meal|fridge|stove|oven|bottles/ },
+  { id: 'clean', name: 'Cleaning', icon: ic('sparkle'), re: /vacuum|sweep|\bmop|\bdust|bathroom|toilet|\btub|tidy|clean|declutter|trash|garbage|recycl|make (the |my )?bed|windows|organi[sz]e|closet|garage/ },
+  { id: 'kid', name: 'Kiddo', icon: ic('baby'), re: /baby|diaper|daycare|\bnap\b|toddler|\bkid|crib|stroller|pediatric|sippy|toys/ },
+  { id: 'errands', name: 'Errands', icon: ic('car'), re: /grocer|\bstore\b|errand|return|post office|\bgas\b|\bcar\b|pick up|drop off|target|costco|walmart|pharmacy|\bship/ },
+  { id: 'admin', name: 'Admin', icon: ic('clip'), re: /\bbill|\bpay\b|rent|budget|\btax|email|\bcall\b|appointment|\bbook\b|form|paperwork|insurance|schedule|renew/ },
+  { id: 'work', name: 'Work one-offs', icon: ic('brief'), re: /\bwork\b|boss|meeting|client|report|\bdeck\b|presentation|proposal|office|coworker|timesheet/ },
+  { id: 'self', name: 'You', icon: ic('heart'), re: /shower|workout|\bgym\b|exercise|\brun\b|yoga|stretch|walk|\bread\b|meds|skincare|hair|nails/ },
 ];
-const OTHER = { id: 'other', name: 'Other', icon: '✨' };
+const OTHER = { id: 'other', name: 'Other', icon: ic('dot') };
 function catOf(t) { const s = (t.title || t).toLowerCase(); return CATS.find(c => c.re.test(s)) || OTHER; }
 const SIZES = { s: { label: 'small', f: 0.65 }, m: { label: 'regular', f: 1 }, l: { label: 'large', f: 1.5 } };
 const tq = t => t.qty || 1;
@@ -392,7 +530,7 @@ function learn(task, actualMin, units = 1) {
   if (per < 0.5 || task.kind === 'side') return out;
   const k = recKey(task); const v = Math.max(1, Math.round(per));
   S.best = S.best || {}; S.bestLog = S.bestLog || []; S.recName = S.recName || {}; S.recCount = S.recCount || {};
-  S.recName[k] = recLabel(task); S.recCount[k] = (S.recCount[k] || 0) + Math.max(1, units);
+  S.recName[k] = recLabel(task); S.recFirst = S.recFirst || {}; if (S.recFirst[k] == null) S.recFirst[k] = v; S.recCount[k] = (S.recCount[k] || 0) + Math.max(1, units);
   if (out.best == null || v < out.best) { if (out.best != null) { out.newBest = true; S.bestLog.push({ day: L().T, title: recLabel(task), min: v, prev: out.best, key: k }); } S.best[k] = v; }
   S.hist[k] = (S.hist[k] || []).concat(v).slice(-8);
   const r = clamp(actualMin / Math.max(1, tu(task) * units), 0.3, 3);
@@ -605,8 +743,9 @@ function triage() {
 function weekStart(k) { const d = fromKey(k); const off = (d.getDay() + 6) % 7; return keyPlus(k, -off); }
 function weekDays(wk) { return [0,1,2,3,4,5,6].map(i => keyPlus(wk, i)); }
 function isSlammed(k) { const wk = weekStart(k || L().T); return !!S.side.slammed[wk]; }
-const QICONS = [[/side (job|gig|hustle)|client|freelance|work/, '💼'], [/spanish|french|language|learn|study|class|course/, '📚'], [/garage|house|reno|paint|build|fix/, '🛠️'], [/gym|run|fit|train|workout/, '🏃'], [/write|book|blog/, '✍️'], [/money|budget|sell|shop|etsy/, '💰'], [/music|guitar|piano/, '🎸'], [/garden|plant/, '🌱']];
-const questIcon = name => (QICONS.find(([re]) => re.test(name.toLowerCase())) || [0, '⚔️'])[1];
+const QICONS = [[/side (job|gig|hustle)|client|freelance|work|deck/, 'brief'], [/spanish|french|language|learn|study|class|course/, 'book'], [/garage|house|reno|paint|build|fix|project/, 'tool'], [/gym|run|fit|train|workout/, 'bolt'], [/write|book|blog/, 'pen'], [/money|budget|sell|shop|etsy/, 'coin'], [/music|guitar|piano/, 'music'], [/garden|plant/, 'leaf']];
+const questIcon = name => (QICONS.find(([re]) => re.test(name.toLowerCase())) || [0, 'flag'])[1];
+const qIcon = q => ic(questIcon((q && q.name) || ''));
 function migrateQuests() {
   if (S.quests) return;
   S.quests = [];
@@ -1099,7 +1238,7 @@ function handleInput(text) {
       const pq = parseQuest(text.split(/[.;]|\b(?:i'?m|i am) (?:free|available)\b/i)[0]);
       if (pq.hours == null && r.weekly != null) { pq.hours = r.weekly; pq.type = 'weekly'; }
       const q = upsertQuest(pq);
-      if (q) notes.push(q.type === 'weekly' ? `quest saved: ${q.icon} ${q.name}. ${q.hours} hours a week.` : `quest saved: ${q.icon} ${q.name}. ${q.hours} hours total${q.due ? `, due ${dayLabel(q.due)}` : ''}.`);
+      if (q) notes.push(q.type === 'weekly' ? `quest saved: ${q.name}. ${q.hours} hours a week.` : `quest saved: ${q.name}. ${q.hours} hours total${q.due ? `, due ${dayLabel(q.due)}` : ''}.`);
     }
     if (r.found) { S.side.avail = r.avail; notes.push(`saved your free time: ${availSummary()}.`); }
     if (!notes.length) notes.push('I couldn\'t pull that apart. try "side quest: spanish 2 hours a week" or "I\'m free weekdays 7-9pm, saturday 10-2".');
@@ -1153,6 +1292,7 @@ function handleInput(text) {
     if (nt.slot && nt.slot.fixed) notes.push(`scheduled: ${shortName(nt.title)} ${dayLabel(nt.slot.day)} at ${fmtClock(nt.slot.min)}.`);
     else if (nt.dueTime != null) notes.push(`deadline: ${shortName(nt.title)} by ${fmtClock(nt.dueTime)} ${dayLabel(nt.due)}. I'll tell you to start by ${fmtClock(startBy(nt))}.`);
   }
+  made.forEach(t => bumpAdd(t.title));
   // "do X then Y": Y waits for X. otherwise auto-link wash → dry → fold → put away
   for (const [t, sg] of madeSeg) {
     const firstOfSeg = madeSeg.find(([, g]) => g === sg)[0] === t;
@@ -1170,6 +1310,22 @@ function handleInput(text) {
   else if (made.length > 1) UI.dump = made.map(t => t.id);
   render();
   if (deleg) openComposer(deleg.id, 'ask', true);
+}
+
+/* ---------------- quick add: learns what you add most ---------------- */
+const QA_DEFAULTS = ['Do the dishes', 'Start a load of laundry', 'Fold laundry', 'Tidy up', 'Take out the trash', 'Wipe the counters'];
+function bumpAdd(title) { S.adds = S.adds || {}; const k = title.toLowerCase(); const a = S.adds[k] || { title, n: 0 }; a.n++; a.last = Date.now(); a.title = title; S.adds[k] = a; }
+function quickAdds() {
+  const hid = new Set(S.qaHidden || []); const list = Object.values(S.adds || {}).filter(a => !hid.has(a.title.toLowerCase()));
+  list.sort((a, b) => b.n - a.n || b.last - a.last);
+  const has = x => out.some(y => y.toLowerCase() === x.toLowerCase());
+  const out = list.filter(a => a.n >= 2).slice(0, 8).map(a => a.title);
+  for (const d of QA_DEFAULTS) { if (out.length >= 6) break; if (!hid.has(d.toLowerCase()) && !has(d)) out.push(d); }
+  for (const a of list) { if (out.length >= 8) break; if (!has(a.title)) out.push(a.title); }
+  return out;
+}
+function qaChips() {
+  return `<div class="qa">${quickAdds().map(t => `<button class="qchip ${UI.qaEdit ? 'edit' : ''}" data-act="${UI.qaEdit ? 'qaHide' : 'qa'}" data-v="${esc(t)}">${UI.qaEdit ? ic('x') : catOf(t).icon} ${esc(t)}</button>`).join('')}</div>`;
 }
 
 /* ---------------- timer & accountability ---------------- */
@@ -1216,7 +1372,7 @@ function runNext(how = 'done') {
       const left = tq(t) - 1;
       if (left <= 0) { t.status = 'done'; t.doneAt = Date.now(); t.doneDay = L().T; t.actual = Math.round(r.items.filter(x => x.id === t.id && x.st === 'done').reduce((a, x) => a + x.split, 0)); }
       else { const u = tu(t); t.qty = left; t.unit = u; t.est = t.est0 = Math.round(u * left); }
-      toast((lr.newBest ? '🏆 ' : '') + it.msg);
+      toast((lr.newBest ? 'New record. ' : '') + it.msg);
     } else { it.st = 'skipped'; it.split = split; }
   }
   const next = r.items.findIndex(x => x.st === 'todo');
@@ -1320,29 +1476,31 @@ function runResultCard() {
   const r = UI.runResult;
   return `<div class="card result ${r.win ? 'win' : ''}"><div class="hudtop"><span class="tag">${esc(r.label || 'Run')} · ${fmtMS(r.total)}</span>${r.pbs ? `<span class="pill gold">${r.pbs} new record${r.pbs > 1 ? 's' : ''}</span>` : ''}</div>
     <div class="big" style="font-size:26px">${r.win ? TROPHY : ''}${esc(r.head)}</div>
-    ${r.lines.map(l => `<div class="sp ${l.skip ? 'skipped' : ''}"><span>${l.pb ? '🏆 ' : ''}${esc(l.nm)}</span><span>${l.skip ? '<span class="muted">skipped</span>' : `${fmtMS(l.split)} <em class="${l.split <= l.target ? 'up' : 'down'}">${l.split <= l.target ? '−' : '+'}${fmtMS(Math.abs(l.split - l.target))}</em>`}</span></div>`).join('')}
+    ${r.lines.map(l => `<div class="sp ${l.skip ? 'skipped' : ''}"><span>${l.pb ? ic('trophy', 'gold') + ' ' : ''}${esc(l.nm)}</span><span>${l.skip ? '<span class="muted">skipped</span>' : `${fmtMS(l.split)} <em class="${l.split <= l.target ? 'up' : 'down'}">${l.split <= l.target ? '−' : '+'}${fmtMS(Math.abs(l.split - l.target))}</em>`}</span></div>`).join('')}
     ${r.why ? `<div class="note warn small">${esc(r.why)}</div>` : ''}
     <button class="btn sm" style="margin-top:10px" data-act="rClear">Got it</button></div>`;
 }
 function showWin() {
   const r = UI.runResult;
   showFull(`<div class="winbox">${TROPHY}<div class="eyebrow">${r.win ? 'Run won' : 'New record'}</div><div class="huge">${esc(r.head)}</div>
-    ${r.lines.filter(l => l.pb).map(l => `<div class="pill gold" style="margin:4px">🏆 ${esc(l.nm)} · ${fmtMS(l.split)}</div>`).join('')}
+    ${r.lines.filter(l => l.pb).map(l => `<div class="pill gold" style="margin:4px">${esc(l.nm)} · ${fmtMS(l.split)}</div>`).join('')}
     <button class="btn pri wide" style="margin-top:24px" data-act="fullClose">Keep going</button></div>`);
 }
 function showTrophy(name, msg) {
   showFull(`<div class="winbox">${TROPHY}<div class="eyebrow">New record</div><div class="huge">${esc(name)}</div><p style="font-size:18px">${esc(msg)}</p>
     <button class="btn pri wide" style="margin-top:24px" data-act="fullClose">Keep going</button></div>`);
 }
+function hero(o) {
+  return `<div class="hero"><div class="eyebrow">${o.eyebrow}</div><div class="htitle">${esc(o.title)}</div><div class="hmeta">${ic('clock')} ${o.meta}</div>${o.sub ? `<div class="hsub">${esc(o.sub)}</div>` : ''}
+    <button class="hbtn" data-act="${o.act}" ${o.attrs || ''}>${ic('play')} ${o.btn}</button>${o.links ? `<div class="hlinks">${o.links}</div>` : ''}${o.extra || ''}</div>`;
+}
 function runSuggestCard() {
   const sg = suggestRun(); if (!sg) return '';
   const names = sg.ids.map(id => { const t = S.tasks.find(x => x.id === id); return shortName(t.title) + (tq(t) > 1 ? ` ×${tq(t)}` : ''); });
-  const list = names.length === 2 ? names.join(' + ') : names.slice(0, -1).join(', ') + ' + ' + names[names.length - 1];
+  const list = names.length === 1 ? names[0] : names.length === 2 ? names.join(' + ') : names.slice(0, -1).join(', ') + ' + ' + names[names.length - 1];
   const n = pickNudge('run', `run:${sg.ids.join(',')}`, { list, m: fmtDur(sg.sum), by: fmtClock(sg.by), avail: fmtDur(sg.avail), why: sg.why });
-  return `<div class="card challenge"><div class="hudtop"><span class="tag">${sg.icon} ${esc(sg.label)}</span><span class="muted small">${fmtDur(sg.sum)}</span></div><div class="big">${esc(n.text)}</div>
-    <div class="small muted" style="margin-top:4px">target = your last time on each one</div>
-    <button class="btn pri wide go" style="margin-top:12px" data-act="runSuggested" data-ids="${sg.ids.join(',')}" data-label="${esc(sg.label)}">Start · beat ${fmtClock(sg.by)}</button>
-    <button class="btn sm wide" style="margin-top:8px" data-act="runBuild" data-ids="${sg.ids.join(',')}">Change what's in it</button></div>`;
+  return hero({ eyebrow: 'Up next', title: sg.label === 'Run' ? 'Quick run' : sg.label, meta: `${fmtDur(sg.sum)} · Beat ${fmtClock(sg.by)}`, sub: n.text, act: 'runSuggested', attrs: `data-ids="${sg.ids.join(',')}" data-label="${esc(sg.label)}"`, btn: 'Start &amp; beat it',
+    links: `<button data-act="runBuild" data-ids="${sg.ids.join(',')}">Change what's in it</button>` });
 }
 
 function startTask(id) {
@@ -1459,7 +1617,7 @@ function leavePlan() {
 /* ---------------- UI plumbing ---------------- */
 function setTab(t) { UI.tab = t; try { localStorage.setItem(KEY + '.tab', t); } catch (e) {} render(); window.scrollTo(0, 0); }
 let toastT;
-function toast(msg) { const el = $('#toast'); el.textContent = msg; el.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('show'), 4200); }
+function toast(msg) { const el = $('#toast'); el.textContent = msg; el.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('show'), clamp(msg.length * 55, 3000, 8000)); }
 function openSheet(html) { $('#sheet').innerHTML = html; $('#sheetbg').classList.add('show'); }
 function closeSheet() { $('#sheetbg').classList.remove('show'); UI.comp = null; UI.sheetKind = null; }
 function showFull(html) { $('#full').innerHTML = html; $('#full').classList.add('show'); }
@@ -1485,140 +1643,149 @@ function taskRow(t, why, extra = '') {
   if (t.roll >= 2) pills.push(`<span class="pill warn">rolled ${t.roll}×</span>`);
   if (t.size && t.size !== 'm') pills.push(`<span class="pill">${SIZES[t.size].label}</span>`);
   const pr = openPreds(t); if (pr.length) pills.push(`<span class="pill">after ${esc(pr.map(x => shortName(x.title)).join(' + '))}</span>`);
-  const bt = bestTime(t); if (bt != null) pills.push(`<span class="pill gold">🏆 ${fmtMS(bt)}${tq(t) > 1 ? ' each' : ''}</span>`);
+  const bt = bestTime(t); if (bt != null) pills.push(`<span class="pill gold">${ic('trophy')} ${fmtMS(bt)}${tq(t) > 1 ? ' each' : ''}</span>`);
   return `<li><div class="grow"><div class="t">${esc(t.title)}${tq(t) > 1 ? ` <span class="qty">×${tq(t)}</span>` : ''}</div>
     <div class="small muted">${fmtDur(t.est)}${why ? ' · ' + esc(why) : ''}</div>${pills.length ? `<div style="margin-top:4px">${pills.join('')}</div>` : ''}${extra}</div>
     <button class="btn sm pri" data-act="start" data-id="${t.id}">Start</button>
     <button class="btn sm" data-act="taskMenu" data-id="${t.id}" aria-label="More">···</button></li>`;
 }
 
+const TITLES = { now: 'Next Thing', plan: 'Plan', trophies: 'Trophies', you: 'You', recap: 'Evening recap', side: 'Side quests', wait: 'Waiting on' };
+const SUBPAGES = ['recap', 'side', 'wait'];
+let navInit = false;
 function render() {
-  const { min } = L();
-  $('#clock').textContent = `${new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' })} · ${fmtClock(min)}`;
-  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === UI.tab));
-  const waitDue = S.waiting.some(w => w.status === 'open' && w.followAt <= Date.now());
-  const navW = $('nav [data-tab="wait"]'); navW.querySelector('.dot')?.remove(); if (waitDue) navW.insertAdjacentHTML('beforeend', '<span class="dot"></span>');
-  const navR = $('nav [data-tab="recap"]'); navR.querySelector('.dot')?.remove(); if (min >= recapMin() && !S.recapDone[L().T]) navR.insertAdjacentHTML('beforeend', '<span class="dot"></span>');
-  const v = $('#view');
-  const fn = { now: viewNow, plan: viewPlan, wait: viewWait, side: viewSide, recap: viewRecap }[UI.tab] || viewNow;
-  v.innerHTML = fn();
-  // put back anything half-typed
-  for (const id of ['inp', 'sideInp']) { const el = $('#' + id); const d = getDraft(id); if (el && d && !el.value) el.value = d; }
+  const { T, min } = L();
+  if (!navInit) { const m = { now: 'home', plan: 'cal', trophies: 'trophy', you: 'user' }; document.querySelectorAll('nav [data-tab]').forEach(b => b.querySelector('.nic').innerHTML = ic(m[b.dataset.tab])); $('nav .fab .nic').innerHTML = ic('plus'); navInit = true; }
+  if (UI.notes.length) { toast(UI.notes.join(' ')); UI.notes = []; }
+  const sub = SUBPAGES.includes(UI.tab);
+  const date = new Date().toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+  $('#hdr').innerHTML = sub
+    ? `<button class="back" data-act="tab" data-tab="you">${ic('back')}</button><h1>${TITLES[UI.tab]}</h1><span></span>`
+    : `<div><h1>${TITLES[UI.tab] || 'Next Thing'}</h1>${UI.tab === 'now' ? `<div class="hsub2">${date} · ${fmtClock(min)}</div>` : ''}</div>${UI.tab === 'now' || UI.tab === 'you' ? `<button class="iconbtn" data-act="settings" aria-label="Settings">${ic('gear')}</button>` : ''}`;
+  $('#hdr').className = sub ? 'subhead' : '';
+  const active = sub ? 'you' : UI.tab;
+  document.querySelectorAll('nav [data-tab]').forEach(b => { b.classList.toggle('on', b.dataset.tab === active); b.querySelector('.dot')?.remove(); });
+  const youDot = S.waiting.some(w => w.status === 'open' && w.followAt <= Date.now()) || (min >= recapMin() && !S.recapDone[T]);
+  if (youDot) $('nav [data-tab="you"]').insertAdjacentHTML('beforeend', '<span class="dot"></span>');
+  const fn = { now: viewHome, plan: viewPlan, trophies: viewTrophies, you: viewYou, wait: viewWait, side: viewSide, recap: viewRecap }[UI.tab] || viewHome;
+  $('#view').innerHTML = fn();
+  for (const id of ['inp', 'sideInp', 'questInp']) { const el = $('#' + id); const d = getDraft(id); if (el && d && !el.value) el.value = d; }
   checkStop();
 }
 
 /* ---------------- views ---------------- */
-function viewNow() {
+function weekStats() {
+  const { T } = L(); const days = weekDays(weekStart(T));
+  const runs = (S.runsLog || []).filter(x => days.includes(x.day) && x.n);
+  const won = runs.filter(x => x.diff >= 0.5).length;
+  return { trophies: (S.bestLog || []).length + S.quests.filter(q => q.done).length, won, runs: runs.length, saved: runs.reduce((a, x) => a + Math.max(0, x.diff), 0), pace: runs.length ? Math.round(won / runs.length * 100) : null };
+}
+function todayRow(t) {
+  const { T } = L(); const lt = lastTime(t); const meta = [fmtDur(t.est)];
+  if (t.slot && t.slot.day === T) meta.push(`at ${fmtClock(t.slot.min)}`); else if (t.dueTime != null && t.due === T) meta.push(`due ${fmtClock(t.dueTime)}`); else if (lt != null) meta.push(`beat ${fmtMS(lt * tq(t))}`);
+  if (t.status === 'missed') meta.push('didn\'t happen');
+  const pr = openPreds(t); if (pr.length) meta.push(`after ${shortName(pr[0].title)}`);
+  return `<li class="trow"><button class="cbox" data-act="check" data-id="${t.id}" aria-label="Mark done"></button>
+    <button class="tbody" data-act="taskMenu" data-id="${t.id}"><span class="cat">${catOf(t).icon}</span><span><span class="t">${esc(t.title)}${tq(t) > 1 ? ` <span class="qty">×${tq(t)}</span>` : ''}</span><span class="meta">${esc(meta.join(' · '))}</span></span></button>
+    ${pr.length ? '' : `<button class="play" data-act="start" data-id="${t.id}" aria-label="Start">${ic('play')}</button>`}</li>`;
+}
+function viewHome() {
   const { T, min } = L(); let h = '';
   if (!S.onboarded) {
-    h += `<div class="card"><h3>Hi. No setup needed.</h3><p class="muted">Type or say anything. One thing (“I need to do the dishes”) or everything at once, messy. I sort it.</p>
-      <label class="small muted">When do you want to stop for the night?</label>
-      <div class="row" style="margin-top:6px"><input type="time" id="obStop" value="${S.set.stop}" style="flex:1"><button class="btn pri" data-act="obDone">Got it</button></div></div>`;
+    h += `<div class="card welcome"><h3>Welcome</h3><p class="muted">Tap <b>+</b> and type or say anything — one task or a whole messy list. Then race your own times.</p>
+      <label class="lbl">When do you want to stop for the night?</label>
+      <div class="row"><input type="time" id="obStop" value="${S.set.stop}" style="flex:1"><button class="btn pri" data-act="obDone">Done</button></div></div>`;
   }
-  for (const n of UI.notes) h += `<div class="note">${esc(n)}</div>`;
-  if (UI.undo) h += `<div class="card"><h2>Changed</h2>${UI.undo.lines.map(l => `<div style="padding:4px 0">✓ ${esc(l)}</div>`).join('')}<button class="btn sm" style="margin-top:8px" data-act="undo">Undo</button></div>`;
+  if (UI.undo) h += `<div class="card slim"><div class="row between"><div class="small">${UI.undo.lines.map(esc).join('<br>')}</div><button class="btn sm" data-act="undo">Undo</button></div></div>`;
   (UI.asks || []).forEach((a, i) => {
     const opts = a.ids.map(id => S.tasks.find(t => t.id === id)).filter(Boolean);
-    h += `<div class="card"><h2>Which one?</h2><div class="big">“${esc(a.q)}” could be a few things.</div><div class="stack" style="margin-top:10px">${opts.map(t => `<button class="btn wide" data-act="askPick" data-i="${i}" data-id="${t.id}">${esc(t.title)}</button>`).join('')}<button class="btn sm" data-act="askSkip" data-i="${i}">None of these</button></div></div>`;
+    h += `<div class="card"><div class="sechead"><h2>Which one did you mean?</h2></div><div class="stack">${opts.map(t => `<button class="btn wide" data-act="askPick" data-i="${i}" data-id="${t.id}">${esc(t.title)}</button>`).join('')}<button class="btn sm ghost" data-act="askSkip" data-i="${i}">None of these</button></div></div>`;
   });
-  // stop / recap banners
-  if (min >= stopMin()) h += `<div class="note bad"><b>It's past your stop time.</b> Anything left can wait. It'll get a slot tomorrow.</div>`;
-  else if (min >= recapMin() && !S.recapDone[T]) h += `<div class="note warn">Evening recap is ready. <a href="#" data-act="tab" data-tab="recap">Do it now</a> — takes a minute.</div>`;
-  // follow-ups due
+  // alerts
+  if (min >= stopMin()) h += `<div class="alert bad">${ic('moon')}<div><b>Past your stop time.</b><br>Anything left gets a slot tomorrow.</div></div>`;
+  else if (min >= recapMin() && !S.recapDone[T]) h += `<button class="alert" data-act="tab" data-tab="recap">${ic('moon')}<div><b>Evening recap is ready</b><br>One minute. Lock in tomorrow.</div>${ic('next')}</button>`;
   for (const w of S.waiting.filter(w => w.status === 'open' && w.followAt <= Date.now()).slice(0, 2)) {
     const over = w.due && w.due < T;
-    h += `<div class="card"><h2>${over ? 'Overdue' : 'Follow-up time'}</h2><div class="big">${over ? `${esc(w.person)} hasn't done “${esc(w.what)}” and it was due ${dayLabel(w.due)}.` : `Time to nudge ${esc(w.person)} about “${esc(w.what)}”.`}</div>
-      <p class="muted small">A text is drafted. You just hit send.</p>
-      <div class="row split"><button class="btn pri" data-act="compose" data-id="${w.id}" data-kind="${over ? 'overdue' : 'nudge'}">See the text</button><button class="btn" data-act="wDone" data-id="${w.id}">They did it</button></div></div>`;
+    h += `<div class="alert ${over ? 'bad' : ''}">${ic('chat')}<div><b>${over ? `${esc(w.person)} is overdue` : `Nudge ${esc(w.person)}`}</b><br>${esc(w.what)}</div><button class="btn sm pri" data-act="compose" data-id="${w.id}" data-kind="${over ? 'overdue' : 'nudge'}">Text</button></div>`;
   }
   if (UI.runResult && !S.run) h += runResultCard();
   if (S.run) h += runCard();
-  // active timer
   const t = activeTask(); const busy = t || S.run;
   if (t) {
     const a = elapsedMin(), e = S.active.est, e0 = S.active.est0, left = e - a, over = left < 0;
-    const secs = Math.abs(Math.round(left * 60)); const mm = Math.floor(secs / 60), ss = secs % 60;
-    h += `<div class="card"><h2>${t.kind === 'side' ? 'Side job' : 'Committed'} · ${esc(t.title)} · ${fmtDur(e0)}</h2>
+    const secs = Math.abs(Math.round(left * 60)); const mm = Math.floor(secs / 60), ss = secs % 60; const lt = lastTime(t);
+    h += `<div class="card hud ${over ? 'behind' : ''}"><div class="hudtop"><span class="tag">${catOf(t).icon} ${t.kind === 'side' ? 'Side quest' : 'In progress'}</span><span class="muted small">${lt != null ? `beat ${fmtMS(lt * tq(t))}` : fmtDur(e0)}</span></div>
+      <div class="htitle dark">${esc(dispTitle(t))}</div>
       <div class="timer ${over ? 'over' : ''}" id="tmr">${over ? '+' : ''}${mm}:${pad(ss)}</div>
       <div class="bar ${over ? 'warn' : ''}"><i id="tbar" style="width:${clamp(a / e * 100, 0, 100)}%"></i></div>
       <div class="small muted" style="margin-top:6px" id="tsub">${over ? `over by ${fmtDur(-left)}` : `${fmtDur(left)} left · started ${fmtClock(min - a)}`}</div>`;
     if (UI.stuck) h += `<div class="note"><b>Tiny first step:</b> ${esc(UI.stuck)}</div>`;
     const slip = Math.max(e0 * 1.5, e0 + 5);
     if (a >= slip && t.kind !== 'side') {
-      const lvl = a >= e0 * 2 ? 2 : 1;
-      const n = pickNudge('slip', `slip:${t.id}:${lvl}`, { t: shortName(t.title), e: fmtDur(e0), a: fmtDur(a), o: fmtDur(a - e0) });
-      h += `<div class="callout nudge ${n.type}"><div class="kind">${TYPE_LABEL[n.type]}</div>${n.switched ? '<div class="small muted">you\'ve been skipping these. trying something different.</div>' : ''}<b>${esc(n.text)}</b>
-        <div class="small" style="margin:6px 0">Pick a way forward:</div>
-        <div class="row"><button class="btn sm" data-act="shrink">Shrink it</button><button class="btn sm" data-act="skip">Skip it</button><button class="btn sm" data-act="moveActive">Move it</button></div></div>`;
+      const n = pickNudge('slip', `slip:${t.id}:${a >= e0 * 2 ? 2 : 1}`, { t: shortName(t.title), e: fmtDur(e0), a: fmtDur(a), o: fmtDur(a - e0) });
+      h += `<div class="callout"><b>${esc(n.text)}</b><div class="row" style="margin-top:8px"><button class="btn sm" data-act="shrink">Shrink it</button><button class="btn sm" data-act="skip">Skip it</button><button class="btn sm" data-act="moveActive">Move it</button></div></div>`;
     }
-    h += `<div class="row split" style="margin-top:14px"><button class="btn pri" data-act="done">Done</button>${t.kind === 'side' ? '' : '<button class="btn" data-act="stuck">I\'m stuck</button>'}</div>
-      <div class="row split" style="margin-top:8px"><button class="btn sm" data-act="ext" data-m="5">+5 min</button><button class="btn sm" data-act="ext" data-m="10">+10 min</button><button class="btn sm" data-act="bail">Bail</button></div></div>`;
+    h += `<button class="btn pri wide go" style="margin-top:14px" data-act="done">${ic('check')} Done</button>
+      <div class="row split" style="margin-top:8px"><button class="btn sm" data-act="ext" data-m="5">+5 min</button>${t.kind === 'side' ? '' : '<button class="btn sm" data-act="stuck">I\'m stuck</button>'}<button class="btn sm" data-act="bail">Bail</button></div></div>`;
     if (a >= e && !S.active.checked) setTimeout(checkIn, 50);
   }
-  // input
-  h += `<div class="card"><div class="inputwrap"><textarea id="inp" placeholder="${t ? 'add something without stopping…' : esc(rand(['what\'s on your plate? one thing or everything.', 'i need to do the dishes…', 'dump it all here. messy is fine.', 'what are you avoiding right now?', 'add stuff or change it: "done with dishes, move laundry to friday"']))}" rows="3"></textarea>
-    <button class="mic" data-act="mic" id="micbtn" aria-label="Talk"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button></div>
-    <button class="btn pri wide" style="margin-top:10px" data-act="go">Go</button></div>`;
-  // quick task card
   if (UI.quick && !busy) {
     const q = S.tasks.find(x => x.id === UI.quick);
-    const lt = lastTime(q), bt = bestTime(q);
-    if (q && q.status === 'open') h += `<div class="card challenge"><div class="hudtop"><span class="tag">${catOf(q).icon} ${esc(catOf(q).name)}</span>${bt != null ? `<span class="pill gold">🏆 best ${fmtMS(bt)}${tq(q) > 1 ? ' each' : ''}</span>` : ''}</div><div class="big">${esc(q.title)}</div>
-      <div class="row" style="margin:10px 0"><button class="btn sm" data-act="adj" data-id="${q.id}" data-m="-5">−5</button>
-      <div style="flex:1;text-align:center"><div class="timer" style="font-size:48px;margin:0">${fmtMS(q.est)}</div><div class="small muted">${lt != null ? `last time ${fmtDur(lt)}${tq(q) > 1 ? ' each' : ''} · beat it` : esc(q.estSrc)}</div></div>
-      <button class="btn sm" data-act="adj" data-id="${q.id}" data-m="5">+5</button></div>
-      <div class="row" style="justify-content:space-between;margin-bottom:10px"><div class="chips">${['s', 'm', 'l'].map(k => `<button class="chip ${(q.size || 'm') === k ? 'on' : ''}" data-act="size" data-id="${q.id}" data-v="${k}">${SIZES[k].label}</button>`).join('')}</div>
-        <div class="row" style="gap:4px"><button class="chip" data-act="qty" data-id="${q.id}" data-v="-1">−</button><b style="min-width:34px;text-align:center">×${tq(q)}</b><button class="chip" data-act="qty" data-id="${q.id}" data-v="1">+</button></div></div>
-      ${tq(q) > 1 ? `<button class="btn pri wide go" data-act="runSuggested" data-ids="${q.id}" data-label="${esc(shortName(q.title))} ×${tq(q)}">Race ×${tq(q)} · beat ${fmtClock(L().min + runTotalTarget(q))}</button>` : `<button class="btn pri wide go" data-act="start" data-id="${q.id}">Start · beat ${fmtMS(lt ?? q.est)}</button>`}
-      <div class="row split" style="margin-top:8px"><button class="btn sm" data-act="stuckPre" data-id="${q.id}">I can't start</button><button class="btn sm" data-act="dismissQuick">Not now. keep it on the list</button></div>
-      ${UI.stuckPre ? `<div class="note"><b>Tiny first step:</b> ${esc(UI.stuckPre)}<br><span class="small muted">Do just that. Then hit start.</span></div>` : ''}</div>`;
+    if (q && q.status === 'open') { const lt = lastTime(q), bt = bestTime(q);
+      h += `<div class="card"><div class="hudtop"><span class="tag">${catOf(q).icon} ${esc(catOf(q).name)}</span>${bt != null ? `<span class="pill gold">${ic('trophy')} best ${fmtMS(bt)}${tq(q) > 1 ? ' each' : ''}</span>` : ''}</div><div class="htitle dark">${esc(q.title)}</div>
+      <div class="row" style="margin:10px 0"><button class="round" data-act="adj" data-id="${q.id}" data-m="-5">−5</button>
+      <div style="flex:1;text-align:center"><div class="timer" style="font-size:46px;margin:0">${fmtMS(q.est)}</div><div class="small muted">${lt != null ? `last time ${fmtDur(lt)}${tq(q) > 1 ? ' each' : ''}` : esc(q.estSrc)}</div></div>
+      <button class="round" data-act="adj" data-id="${q.id}" data-m="5">+5</button></div>
+      <div class="row between" style="margin-bottom:12px"><div class="segm">${['s', 'm', 'l'].map(k => `<button class="${(q.size || 'm') === k ? 'on' : ''}" data-act="size" data-id="${q.id}" data-v="${k}">${SIZES[k].label}</button>`).join('')}</div>
+        <div class="stepper"><button data-act="qty" data-id="${q.id}" data-v="-1">−</button><b>×${tq(q)}</b><button data-act="qty" data-id="${q.id}" data-v="1">+</button></div></div>
+      ${tq(q) > 1 ? `<button class="btn pri wide go" data-act="runSuggested" data-ids="${q.id}" data-label="${esc(shortName(q.title))} ×${tq(q)}">${ic('play')} Race ×${tq(q)} · beat ${fmtClock(L().min + runTotalTarget(q))}</button>` : `<button class="btn pri wide go" data-act="start" data-id="${q.id}">${ic('play')} Start${lt != null ? ` · beat ${fmtMS(lt)}` : ''}</button>`}
+      <div class="hlinks dark"><button data-act="stuckPre" data-id="${q.id}">I can't start</button><button data-act="dismissQuick">Later</button></div>
+      ${UI.stuckPre ? `<div class="note"><b>Tiny first step:</b> ${esc(UI.stuckPre)}</div>` : ''}</div>`; }
   }
-  // brain dump summary
   if (UI.dump && !busy) {
-    const tri = triage(); const ids = new Set(UI.dump);
-    const c = k => tri[k].filter(x => ids.has(x.t.id)).length;
-    const first = tri.today[0];
-    h += `<div class="card"><h2>Sorted</h2><div class="big">Got ${UI.dump.length} things. ${c('today')} today, ${c('later')} can wait, ${c('drop')} could go.</div>
-      ${first ? `<p>Start with <b>${esc(first.t.title)}</b> (${fmtDur(first.t.est)}).</p>` : ''}
-      <div class="row split">${first ? `<button class="btn pri" data-act="start" data-id="${first.t.id}">Start it</button>` : ''}<button class="btn" data-act="tab" data-tab="plan">See the list</button></div>
-      ${suggestRun() ? `<button class="btn wide" style="margin-top:8px" data-act="runBuild">Make it a run · beat the clock</button>` : ''}</div>`;
+    const tri = triage(); const ids = new Set(UI.dump); const c = k => tri[k].filter(x => ids.has(x.t.id)).length;
+    h += `<div class="card slim"><div class="row between"><div><b>Sorted ${UI.dump.length} things</b><div class="small muted">${c('today')} today · ${c('later')} can wait · ${c('drop')} could go</div></div><button class="btn sm" data-act="tab" data-tab="plan">See plan</button></div></div>`;
   }
-  if (!busy && !UI.quick && !UI.dump) h += nextCard();
-  // today glance
-  const tri = triage(); tri.today = tri.today.filter(x => (!t || x.t.id !== t.id) && !(S.run && S.run.items.some(y => y.id === x.t.id)));
-  if (tri.today.length && !UI.dump) {
-    h += `<div class="card"><h2>Today · ${fmtDur(tri.used)} of stuff</h2><ul class="list">${groupRows(tri.today.slice(0, 6), x => taskRow(x.t, x.why))}</ul>
-      ${tri.today.length > 6 ? `<a href="#" data-act="tab" data-tab="plan" class="small">+${tri.today.length - 6} more</a>` : ''}</div>`;
-  }
-  if (UI.lastDone) h += `<div class="note good">${esc(UI.lastDone)}</div>`;
+  if (!busy && !UI.quick) h += nextCard();
+  // progress + stats
+  const tri = triage(); const doneT = S.tasks.filter(x => x.status === 'done' && x.doneDay === T && x.kind !== 'side');
+  const todayOpen = tri.today.filter(x => (!t || x.t.id !== t.id) && !(S.run && S.run.items.some(y => y.id === x.t.id)));
+  const total = doneT.length + todayOpen.length;
+  if (total) h += `<div class="card"><div class="row between"><h3 class="ser">Today's progress</h3><span class="muted">${doneT.length} of ${total}</span></div><div class="bar thick"><i style="width:${total ? doneT.length / total * 100 : 0}%"></i></div></div>`;
+  const ws = weekStats();
+  h += `<div class="stats"><div>${ic('trophy', 'gold')}<b>${ws.trophies}</b><i>Trophies</i></div><div>${ic('bolt')}<b>${ws.won}</b><i>Runs won</i></div><div>${ic('clock')}<b>${ws.saved >= 1 ? '−' + fmtDur(ws.saved).replace(' min', 'm') : '0m'}</b><i>Time saved</i></div><div>${ic('target')}<b>${ws.pace != null ? ws.pace + '%' : '—'}</b><i>On pace</i></div></div>`;
+  // quick add
+  h += `<div class="card"><div class="sechead"><h3 class="ser">Quick add</h3><button class="link" data-act="qaEdit">${UI.qaEdit ? 'Done' : 'Edit'}</button></div>${qaChips()}</div>`;
+  // today checklist
+  if (todayOpen.length || doneT.length) {
+    h += `<div class="card"><div class="sechead"><h3 class="ser">Today</h3><button class="link" data-act="tab" data-tab="plan">See plan</button></div><ul class="tlist">`;
+    h += todayOpen.slice(0, 8).map(x => todayRow(x.t)).join('');
+    h += doneT.slice(-4).reverse().map(d => `<li class="trow done"><span class="cbox on">${ic('check')}</span><span class="tbody"><span class="cat">${catOf(d).icon}</span><span><span class="t">${esc(d.title)}</span><span class="meta">${fmtDur(d.actual || d.est)} · done</span></span></span></li>`).join('');
+    h += `</ul>${todayOpen.length > 8 ? `<button class="link" data-act="tab" data-tab="plan">+${todayOpen.length - 8} more</button>` : ''}</div>`;
+  } else if (S.onboarded) h += `<div class="empty">${ic('sparkle')}<div>Nothing on today's list.<br><span class="muted">Tap + to add something.</span></div></div>`;
   return h;
 }
-
 function nextCard() {
   const { T, min } = L(); if (min >= stopMin()) return '';
-  // side job block right now?
+  const stuckNote = id => UI.stuckPre && UI.stuckFor === id ? `<div class="hnote"><b>Tiny first step:</b> ${esc(UI.stuckPre)}</div>` : '';
   const blk = planSide().blocks.find(b => b.day === T && b.start <= min + 5 && b.end > min);
   if (blk) {
-    const q = S.quests.find(x => x.id === blk.q) || { icon: '⚔️', name: blk.name };
-    const n = pickNudge('sidejob', `side:${T}:${blk.start}:${blk.q}`, { m: fmtDur(blk.end - Math.max(min, blk.start)), end: fmtClock(blk.end), q: q.name.toLowerCase() });
-    return `<div class="card challenge"><div class="hudtop"><span class="tag">${q.icon} Side quest</span><span class="muted small">till ${fmtClock(blk.end)}</span></div><div class="big">${esc(n.text)}</div>
-      <button class="btn pri wide go" style="margin-top:12px" data-act="startSide" data-q="${blk.q}" data-m="${blk.end - Math.max(min, blk.start)}">Start ${esc(q.name)}</button></div>`;
+    const q = S.quests.find(x => x.id === blk.q) || { name: blk.name }; const m = blk.end - Math.max(min, blk.start);
+    const n = pickNudge('sidejob', `side:${T}:${blk.start}:${blk.q}`, { m: fmtDur(m), end: fmtClock(blk.end), q: q.name.toLowerCase() });
+    return hero({ eyebrow: 'Side quest', title: q.name, meta: `${fmtDur(m)} · until ${fmtClock(blk.end)}`, sub: n.text, act: 'startSide', attrs: `data-q="${blk.q}" data-m="${m}"`, btn: 'Start' });
   }
-  // leave-by plan
   const lp = leavePlan();
   if (lp && lp.plan.length && min < lp.leaveAt) {
     const p = lp.plan[0];
     const n = pickNudge('leave', `leave:${p.t.id}`, { t: shortName(p.t.title), by: fmtClock(p.start), time: fmtClock(lp.leaveAt) });
-    return `<div class="card nudge ${n.type}"><div class="kind">${TYPE_LABEL[n.type]}</div><div class="big">${esc(n.text)}</div>
-      ${min > p.start ? `<div class="note warn">That start time already passed. You're cutting into the buffer.</div>` : ''}
-      <div class="row split" style="margin-top:10px"><button class="btn pri" data-act="start" data-id="${p.t.id}">Start · ${fmtDur(p.t.est)}</button><button class="btn" data-act="stuckPre" data-id="${p.t.id}">I can't start</button></div>
-      ${UI.stuckPre ? `<div class="note"><b>Tiny first step:</b> ${esc(UI.stuckPre)}</div>` : ''}</div>`;
+    return hero({ eyebrow: `Leaving at ${fmtClock(lp.leaveAt)}`, title: p.t.title, meta: `${fmtDur(p.t.est)} · start by ${fmtClock(p.start)}`, sub: min > p.start ? 'that start time passed. you\'re into the buffer.' : n.text, act: 'start', attrs: `data-id="${p.t.id}"`, btn: 'Start',
+      links: `<button data-act="stuckPre" data-id="${p.t.id}">I can't start</button>`, extra: stuckNote(p.t.id) });
   }
   const tri = triage(); if (!tri.today.length) return '';
   let x = tri.today[0], sit = 'next', vars, extra = '';
   for (const y of tri.today) {
     const u = y.t, nm = shortName(u.title);
-    if (u.slot && u.slot.day === T && min >= u.slot.min - 15 && min <= u.slot.min + 10 && min < u.slot.min) { x = y; sit = 'soon'; vars = { t: nm, time: fmtClock(u.slot.min), n: fmtDur(u.slot.min - min) }; break; }
+    if (u.slot && u.slot.day === T && min >= u.slot.min - 15 && min < u.slot.min) { x = y; sit = 'soon'; vars = { t: nm, time: fmtClock(u.slot.min), n: fmtDur(u.slot.min - min) }; break; }
     if (u.slot && u.slot.day === T && min > u.slot.min + 10) { x = y; sit = 'slot'; vars = { t: nm, time: fmtClock(u.slot.min), now: fmtClock(min) }; break; }
     if (u.dueTime != null && u.due === T && min > u.dueTime) { x = y; sit = 'late'; vars = { t: nm, time: fmtClock(u.dueTime), now: fmtClock(min), m: fmtDur(u.est) }; extra = 'late'; break; }
     if (u.dueTime != null && u.due === T && min >= startBy(u) - 20) { x = y; sit = 'deadline'; vars = { t: nm, time: fmtClock(u.dueTime), by: fmtClock(startBy(u)), m: fmtDur(u.est) }; if (min > startBy(u)) extra = 'tight'; break; }
@@ -1627,47 +1794,53 @@ function nextCard() {
   if (openPreds(x.t).length && sit === 'next') { const alt = tri.today.find(y => !openPreds(y.t).length); if (alt) x = alt; }
   const t = x.t; const ctx = `${sit}:${t.id}`;
   vars = vars || { t: shortName(t.title), m: fmtDur(t.est) };
-  const n = pickNudge(sit, ctx, vars);
-  return `<div class="card nudge ${n.type}"><div class="kind">${TYPE_LABEL[n.type]}</div>${n.switched ? '<div class="small muted">you\'ve been passing on these. switching it up.</div>' : ''}<div class="big">${esc(n.text)}</div>
-    <div class="row split" style="margin-top:10px"><button class="btn pri" data-act="start" data-id="${t.id}">Start · ${fmtDur(t.est)}</button><button class="btn" data-act="stuckPre" data-id="${t.id}">I can't start</button></div>
-    ${extra === 'tight' ? `<div class="note warn small">The start-by time passed. Starting now still makes it if you don't stall.</div>` : ''}
-    <div class="row split" style="margin-top:8px">${extra === 'late' ? `<button class="btn sm" data-act="moveTask" data-id="${t.id}">Move it</button><button class="btn sm bad" data-act="drop" data-id="${t.id}">Drop it</button>` : `<button class="btn sm" data-act="taskMenu" data-id="${t.id}">Not this one</button>`}</div>
-    ${UI.stuckPre && UI.stuckFor === t.id ? `<div class="note"><b>Tiny first step:</b> ${esc(UI.stuckPre)}<br><span class="small muted">Do only that. Then tap start.</span></div>` : ''}</div>`;
+  const n = pickNudge(sit, ctx, vars); const lt = lastTime(t);
+  const eyebrow = sit === 'late' ? 'Missed its deadline' : sit === 'deadline' ? `Due by ${fmtClock(t.dueTime)}` : (sit === 'soon' || sit === 'slot') ? `Set for ${fmtClock(t.slot.min)}` : 'Up next';
+  const meta = `${fmtDur(t.est)}${lt != null ? ` · Beat ${fmtMS(lt * tq(t))}` : ''}${extra === 'tight' ? ' · start now' : ''}`;
+  return hero({ eyebrow, title: dispTitle(t), meta, sub: (n.switched ? 'switching it up. ' : '') + n.text, act: 'start', attrs: `data-id="${t.id}"`, btn: lt != null ? 'Start &amp; beat it' : 'Start',
+    links: extra === 'late' ? `<button data-act="moveTask" data-id="${t.id}">Move it</button><button data-act="drop" data-id="${t.id}">Drop it</button>` : `<button data-act="stuckPre" data-id="${t.id}">I can't start</button><button data-act="taskMenu" data-id="${t.id}">Not this one</button>`,
+    extra: stuckNote(t.id) });
 }
 
 function viewSchedule() {
   const { T, min } = L(); const sc = buildSchedule(); let h = '';
-  h += `<div class="small muted" style="margin:0 2px 10px">Set times stay put. Anything that needs something first waits for it. The rest is arranged for flow: machines start first so they run while you do other stuff, similar tasks stay together, deadlines are protected.</div>`;
-  const chain = schedChain();
-  if (chain.length >= 2 && !S.run) h += `<button class="btn pri wide go" style="margin-bottom:12px" data-act="runSuggested" data-ids="${chain.map(t => t.id).join(',')}" data-label="Next block">Race the next ${chain.length} · beat ${fmtClock(min + chain.reduce((a, t) => a + runTotalTarget(t), 0))}</button>`;
-  if (S.busyUntil && S.busyUntil.day === T && S.busyUntil.min > min) h += `<div class="note small">Nothing before ${fmtClock(S.busyUntil.min)} today. <a href="#" data-act="clearBusy">clear</a></div>`;
-  if (!sc.order.length) h += `<div class="card"><p class="muted">Nothing to schedule. Add some tasks on Now.</p></div>`;
-  for (const d of sc.order) {
-    const ev = sc.days[d];
-    h += `<div class="card"><div class="hudtop"><span class="tag">${dayLabel(d)}</span><span class="muted small">${fmtDur(ev.filter(e => e.type === 'task').reduce((a, e) => a + e.end - e.start, 0))} of tasks</span></div><div class="tl-list">`;
-    for (const e of ev) {
-      if (e.type === 'task') {
-        const t = e.u.t; const preds = (t.after || []).map(id => S.tasks.find(x => x.id === id)).filter(Boolean);
-        const lab = esc(t.title) + (e.u.n > 1 ? ` <span class="qty">${e.u.i + 1}/${e.u.n}</span>` : tq(t) > 1 ? ` <span class="qty">×${tq(t)}</span>` : '');
-        const sub = [fmtDur(e.end - e.start)];
-        if (preds.length && e.u.i === 0) sub.push(`after ${preds.map(x => shortName(x.title)).join(' + ')}`);
-        if (e.u.wait) sub.push(`⏳ running till ${fmtClock(e.end + e.u.wait)}`);
-        if (t.dueTime != null && t.due === d) sub.push(`due ${fmtClock(t.dueTime)}`);
-        h += `<div class="tl"><div class="tm">${fmtClock(e.start)}</div><div class="tb2"><div class="t">${catOf(t).icon} ${lab}</div><div class="small muted">${sub.join(' · ')}</div></div>
-          <div class="row" style="gap:6px;flex-wrap:nowrap">${d === T && !openPreds(t).length ? `<button class="btn sm pri" data-act="start" data-id="${t.id}">Start</button>` : ''}<button class="btn sm" data-act="pinAt" data-id="${t.id}" data-day="${d}" data-m="${e.start}" aria-label="Pin this time">📌</button></div></div>`;
-      } else if (e.type === 'fixed') {
-        h += `<div class="tl fixed"><div class="tm">${fmtClock(e.start)}</div><div class="tb2"><div class="t">📌 ${esc(e.t.title)}</div><div class="small muted">set time · ${fmtDur(e.t.est)}</div></div><div class="row" style="gap:6px;flex-wrap:nowrap">${d === T ? `<button class="btn sm pri" data-act="start" data-id="${e.t.id}">Start</button>` : ''}<button class="btn sm" data-act="unpin" data-id="${e.t.id}" aria-label="Unpin">✕</button></div></div>`;
-      } else if (e.type === 'quest') {
-        const q = S.quests.find(x => x.id === e.b.q) || { icon: '⚔️' };
-        h += `<div class="tl quest"><div class="tm">${fmtClock(e.start)}</div><div class="tb2"><div class="t">${q.icon} ${esc(e.b.name)}</div><div class="small muted">side quest until ${fmtClock(e.end)}</div></div></div>`;
-      } else if (e.type === 'leave') {
-        h += `<div class="tl fixed"><div class="tm">${fmtClock(e.start)}</div><div class="tb2"><div class="t">🚪 You leave</div><div class="small muted">nothing scheduled for an hour after</div></div></div>`;
-      }
+  const days = sc.order.length ? sc.order : [T];
+  const day = days.includes(UI.schedDay) ? UI.schedDay : days[0];
+  const ev = sc.days[day] || [];
+  h += `<div class="daypills">${days.map(d => `<button class="${d === day ? 'on' : ''}" data-act="schedDay" data-v="${d}">${d === T ? 'Today' : d === keyPlus(T, 1) ? 'Tomorrow' : DSHORT[fromKey(d).getDay()][0].toUpperCase() + DSHORT[fromKey(d).getDay()].slice(1)}</button>`).join('')}</div>`;
+  const taskMin = ev.filter(e => e.type === 'task').reduce((a, e) => a + e.end - e.start, 0);
+  h += `<div class="row between" style="margin:4px 2px 10px"><h3 class="ser big2">${day === T ? 'Today' : dayLabel(day)[0].toUpperCase() + dayLabel(day).slice(1)}</h3><span class="muted">${fmtDur(taskMin)} scheduled</span></div>`;
+  const chain = day === T ? schedChain() : [];
+  if (chain.length >= 2 && !S.run) h += `<button class="btn pri wide" style="margin-bottom:12px" data-act="runSuggested" data-ids="${chain.map(t => t.id).join(',')}" data-label="Next block">${ic('bolt')} Race the next ${chain.length} · beat ${fmtClock(min + chain.reduce((a, t) => a + runTotalTarget(t), 0))}</button>`;
+  if (day === T && S.busyUntil && S.busyUntil.day === T && S.busyUntil.min > min) h += `<div class="alert">${ic('clock')}<div>Nothing before ${fmtClock(S.busyUntil.min)} today.</div><button class="btn sm" data-act="clearBusy">Clear</button></div>`;
+  if (!ev.length) h += `<div class="empty">${ic('cal')}<div>Nothing scheduled.<br><span class="muted">Tap + to add tasks.</span></div></div>`;
+  h += `<div class="timeline">`; let prevEnd = null;
+  for (const e of ev) {
+    if (prevEnd != null && e.start - prevEnd >= 20) h += `<div class="tlrow"><div class="tt"></div><div class="free">${fmtDur(e.start - prevEnd)} free</div></div>`;
+    prevEnd = Math.max(prevEnd || 0, e.end);
+    const ht = `min-height:${clamp(Math.round((e.end - e.start) * 1.5), 58, 150)}px`;
+    if (e.type === 'task') {
+      const t = e.u.t; const preds = (t.after || []).map(id => S.tasks.find(x => x.id === id)).filter(Boolean);
+      const sub = [`${fmtClock(e.start)} – ${fmtClock(e.end)}`];
+      if (preds.length && e.u.i === 0) sub.push(`after ${preds.map(x => shortName(x.title)).join(' + ')}`);
+      if (t.dueTime != null && t.due === day) sub.push(`due ${fmtClock(t.dueTime)}`);
+      h += `<div class="tlrow"><div class="tt">${fmtClock(e.start)}</div><div class="blk c-${catOf(t).id}" style="${ht}"><span class="cat">${catOf(t).icon}</span>
+        <button class="bbody" data-act="taskMenu" data-id="${t.id}"><span class="t">${esc(t.title)}${e.u.n > 1 ? ` <span class="qty">${e.u.i + 1}/${e.u.n}</span>` : tq(t) > 1 ? ` <span class="qty">×${tq(t)}</span>` : ''}</span><span class="meta">${sub.join(' · ')}</span>${e.u.wait ? `<span class="meta wait">${ic('hourglass')} machine runs till ${fmtClock(e.end + e.u.wait)}</span>` : ''}</button>
+        <div class="bact"><button class="mini" data-act="pinAt" data-id="${t.id}" data-day="${day}" data-m="${e.start}" aria-label="Pin this time">${ic('pin')}</button>${day === T && !openPreds(t).length ? `<button class="play" data-act="start" data-id="${t.id}" aria-label="Start">${ic('play')}</button>` : ''}</div></div></div>`;
+    } else if (e.type === 'fixed') {
+      h += `<div class="tlrow"><div class="tt">${fmtClock(e.start)}</div><div class="blk fixed" style="${ht}"><span class="cat">${ic('pin')}</span><button class="bbody" data-act="taskMenu" data-id="${e.t.id}"><span class="t">${esc(e.t.title)}</span><span class="meta">${fmtClock(e.start)} · set time · ${fmtDur(e.t.est)}</span></button>
+        <div class="bact"><button class="mini" data-act="unpin" data-id="${e.t.id}" aria-label="Unpin">${ic('x')}</button>${day === T ? `<button class="play" data-act="start" data-id="${e.t.id}">${ic('play')}</button>` : ''}</div></div></div>`;
+    } else if (e.type === 'quest') {
+      const q = S.quests.find(x => x.id === e.b.q) || { name: e.b.name };
+      h += `<div class="tlrow"><div class="tt">${fmtClock(e.start)}</div><div class="blk quest" style="${ht}"><span class="cat">${qIcon(q)}</span><span class="bbody"><span class="t">${esc(e.b.name)}</span><span class="meta">${fmtClock(e.start)} – ${fmtClock(e.end)} · side quest</span></span></div></div>`;
+    } else if (e.type === 'leave') {
+      h += `<div class="tlrow"><div class="tt">${fmtClock(e.start)}</div><div class="blk fixed"><span class="cat">${ic('door')}</span><span class="bbody"><span class="t">You leave</span><span class="meta">nothing scheduled for an hour after</span></span></div></div>`;
     }
-    h += `</div>${d === T && ev.some(e => e.type === 'task') ? `<button class="btn sm wide" style="margin-top:10px" data-act="pinDay" data-day="${d}">📌 Lock in today's times</button>` : ''}</div>`;
   }
-  if (sc.unscheduled.length) h += `<div class="note warn">Doesn't fit in the next 7 days: ${sc.unscheduled.map(t => esc(shortName(t.title))).join(', ')}. Drop something or add free time.</div>`;
-  h += `<p class="small muted" style="margin:6px 2px">Free time comes from Quests → “When you're free”. Today runs from now until your stop time. Type “busy until 5:30” to block the start of today.</p>`;
+  h += `</div>`;
+  if (day === T && ev.some(e => e.type === 'task')) h += `<button class="btn wide" style="margin-top:6px" data-act="pinDay" data-day="${day}">${ic('pin')} Lock in today's times</button>`;
+  if (sc.unscheduled.length) h += `<div class="alert bad" style="margin-top:12px">${ic('clock')}<div>Doesn't fit this week: ${sc.unscheduled.map(t => esc(shortName(t.title))).join(', ')}.</div></div>`;
+  h += `<p class="foot">Set times stay put. Steps that need something first wait for it. Everything else is ordered for flow: machines first, similar tasks together, deadlines protected.</p>`;
   return h;
 }
 function viewPlan() {
@@ -1675,6 +1848,7 @@ function viewPlan() {
   for (const n of UI.notes) h += `<div class="note">${esc(n)}</div>`;
   const pv = UI.planView || 'list';
   h += `<div class="seg"><button class="${pv === 'list' ? 'on' : ''}" data-act="planView" data-v="list">List</button><button class="${pv === 'sched' ? 'on' : ''}" data-act="planView" data-v="sched">Schedule</button></div>`;
+  if (pv === 'list' && !S.run && openTasks().length) h += `<button class="btn pri wide" style="margin-bottom:12px" data-act="runBuild">${ic('bolt')} Build a run · beat the clock</button>`;
   if (pv === 'sched') return h + viewSchedule();
   const room = Math.max(0, stopMin() - min);
   let verdict;
@@ -1692,7 +1866,6 @@ function viewPlan() {
     if (lp.wait.length) h += `<div class="note warn">Won't fit before you leave: ${lp.wait.map(t => esc(shortName(t.title))).join(', ')}. ${lp.wait.length > 1 ? 'Those happen' : 'That happens'} after.</div>`;
     h += `<button class="btn sm" data-act="clearLeave" style="margin-top:8px">Clear leave time</button></div>`;
   }
-  if (!S.run && openTasks().length) h += `<button class="btn pri wide" style="margin-bottom:12px" data-act="runBuild">Start a run · beat the clock</button>`;
   h += `<div class="card"><h2>Has to happen today</h2>${tri.today.length ? `<ul class="list">${groupRows(tri.today, x => taskRow(x.t, x.why + (x.fits ? '' : ' · won\'t fit tonight')))}</ul>` : '<p class="muted">Nothing has to happen today. That\'s real.</p>'}</div>`;
   h += `<div class="card"><h2>Can wait</h2>${tri.later.length ? `<ul class="list">${groupRows(tri.later, x => taskRow(x.t, x.why))}</ul>` : '<p class="muted">Nothing here.</p>'}</div>`;
   if (tri.drop.length) h += `<div class="card"><h2>Could drop</h2><p class="small muted">Be honest. Would anything bad happen if these just didn't?</p><ul class="list">${tri.drop.map(x => `<li><div class="grow"><div class="t">${esc(x.t.title)}</div><div class="small muted">${esc(x.why)}</div></div><button class="btn sm bad" data-act="drop" data-id="${x.t.id}">Drop</button><button class="btn sm" data-act="pin" data-pin="later" data-id="${x.t.id}">Keep</button></li>`).join('')}</ul></div>`;
@@ -1739,7 +1912,7 @@ function viewSide() {
   h += `<div class="pagehead"><div class="eyebrow">Side quests</div><div class="sub">Anything you're putting hours into on top of everything else. Weekly hours or a one-off project.</div></div>`;
   for (const q of qs) {
     const st = questStatus(q); const pct = clamp(st.pct * 100, 0, 100);
-    h += `<div class="card quest ${st.level}"><div class="hudtop"><span class="tag">${q.icon} ${q.type === 'weekly' ? 'Weekly' : 'One-off'}</span><button class="iconbtn sm" data-act="questEdit" data-id="${q.id}" aria-label="Edit">···</button></div>
+    h += `<div class="card quest ${st.level}"><div class="hudtop"><span class="tag">${qIcon(q)} ${q.type === 'weekly' ? 'Weekly' : 'One-off'}</span><button class="iconbtn sm" data-act="questEdit" data-id="${q.id}" aria-label="Edit">···</button></div>
       <div class="big">${esc(q.name)}</div>
       <div class="row" style="justify-content:space-between;margin-top:6px"><span class="small">${esc(st.label)}</span><b class="pct">${Math.round(pct)}%</b></div>
       <div class="bar xp"><i style="width:${pct}%"></i></div>
@@ -1754,14 +1927,14 @@ function viewSide() {
     <button class="btn wide" style="margin-top:10px" data-act="sideSave">${hasFree ? 'Replace free time' : 'Save free time'}</button></div>`;
   if (qs.length && hasFree) {
     const by = {}; p.blocks.forEach(b => (by[b.day] = by[b.day] || []).push(b));
-    h += `<div class="card"><h2>Quest blocks this week</h2>${p.blocks.length ? Object.keys(by).map(d => `<div style="margin-top:8px"><b>${dayLabel(d)}</b>${by[d].map(b => { const q = S.quests.find(x => x.id === b.q) || {}; return `<div class="blocks"><div class="b"><span>${q.icon || '⚔️'} ${esc(b.name)} · ${fmtClock(b.start)}–${fmtClock(b.end)}</span><span><button class="btn sm" data-act="blockDone" data-day="${d}" data-q="${b.q}" data-m="${b.end - b.start}">Did it</button></span></div></div>`; }).join('')}</div>`).join('') : '<p class="muted">No blocks left this week.</p>'}</div>`;
+    h += `<div class="card"><h2>Quest blocks this week</h2>${p.blocks.length ? Object.keys(by).map(d => `<div style="margin-top:8px"><b>${dayLabel(d)}</b>${by[d].map(b => { const q = S.quests.find(x => x.id === b.q) || {}; return `<div class="blocks"><div class="b"><span>${qIcon(q)} ${esc(b.name)} · ${fmtClock(b.start)}–${fmtClock(b.end)}</span><span><button class="btn sm" data-act="blockDone" data-day="${d}" data-q="${b.q}" data-m="${b.end - b.start}">Did it</button></span></div></div>`; }).join('')}</div>`).join('') : '<p class="muted">No blocks left this week.</p>'}</div>`;
   }
   const wk = weekStart(T);
   h += `<div class="card"><h2>This week's load</h2><div class="row split"><button class="btn ${S.side.slammed[wk] ? 'pri' : ''}" data-act="slam" data-v="1">Slammed</button><button class="btn ${!S.side.slammed[wk] ? 'pri' : ''}" data-act="slam" data-v="0">Normal</button></div>
     <p class="small muted">Slammed = weeknights get at most 45 min of quests and the rest moves to the weekend. You can also type “this week is slammed” or “thursday is packed” on Now.</p>
     ${Object.keys(S.side.dayOff).filter(d => d >= T).length ? `<div class="small">No quests on: ${Object.keys(S.side.dayOff).filter(d => d >= T).map(d => `${dayLabel(d)} <a href="#" data-act="undayoff" data-day="${d}">undo</a>`).join(' · ')}</div>` : ''}</div>`;
   const done = S.quests.filter(q => q.done);
-  if (done.length) h += `<details class="card"><summary>Completed quests (${done.length})</summary><ul class="list">${done.map(q => `<li><div class="grow">🏆 ${esc(q.name)}</div><span class="small muted">${fmtDur(questLogged(q))}</span></li>`).join('')}</ul></details>`;
+  if (done.length) h += `<details class="card"><summary>Completed quests (${done.length})</summary><ul class="list">${done.map(q => `<li><div class="grow">${ic('trophy', 'gold')} ${esc(q.name)}</div><span class="small muted">${fmtDur(questLogged(q))}</span></li>`).join('')}</ul></details>`;
   return h;
 }
 function questSheet(id, pre) {
@@ -1773,7 +1946,7 @@ function questSheet(id, pre) {
     <label class="small muted">Hours ${type === 'weekly' ? 'per week' : 'total'}</label><input id="qHours" type="number" inputmode="decimal" step="0.5" min="0.5" value="${v.hours || ''}">
     <div id="qDueWrap" style="${type === 'oneoff' ? '' : 'display:none'}"><label class="small muted">Due (optional)</label><input id="qDue" type="date" value="${v.due || ''}"></div>
     <button class="btn pri wide" data-act="questSave" ${q ? `data-id="${q.id}"` : ''}>Save</button>
-    ${q ? `<div class="row split"><button class="btn" data-act="questDone" data-id="${q.id}">🏆 Complete</button><button class="btn bad" data-act="questDel" data-id="${q.id}">Remove</button></div>` : ''}
+    ${q ? `<div class="row split"><button class="btn" data-act="questDone" data-id="${q.id}">Complete</button><button class="btn bad" data-act="questDel" data-id="${q.id}">Remove</button></div>` : ''}
     <button class="btn wide" data-act="close">Cancel</button></div>`);
 }
 
@@ -1781,7 +1954,7 @@ function viewRecap() {
   const { T, min } = L(); const r = recapData(); let h = '';
   const title = vary('recapTitle', ['Here\'s today.', 'Today, plainly.', 'End of day.', 'How today went.']);
   const runsT = (S.runsLog || []).filter(x => x.day === T && x.n), bestsT = (S.bestLog || []).filter(x => x.day === T);
-  h += `<div class="scoreboard"><div><b>${r.done.length}</b><i>done</i></div><div><b>${runsT.filter(x => x.diff >= 0.5).length}<span class="muted">/${runsT.length}</span></b><i>runs won</i></div><div class="gold"><b>${bestsT.length}</b><i>new records</i></div></div>`;
+  if (false) h += `<div class="scoreboard"><div><b>${r.done.length}</b><i>done</i></div><div><b>${runsT.filter(x => x.diff >= 0.5).length}<span class="muted">/${runsT.length}</span></b><i>runs won</i></div><div class="gold"><b>${bestsT.length}</b><i>new records</i></div></div>`;
   h += `<div class="card"><h3>${title}</h3>${min < recapMin() ? `<p class="small muted">Recap is meant for ${fmtClock(recapMin())}, but you can look any time.</p>` : ''}</div>`;
   h += `<div class="card"><h2>Finished (${r.done.length})</h2>${r.done.length ? `<ul class="list">${r.done.map(t => `<li><div class="grow">${esc(t.title)}</div><span class="small muted">${fmtDur(t.actual)}</span></li>`).join('')}</ul>` : '<p class="muted">Nothing finished today. That\'s the honest count.</p>'}</div>`;
   if (S.recapDone[T]) {
@@ -1810,12 +1983,58 @@ function viewRecap() {
       ${runs.map(x => `<div class="small" style="padding:3px 0">${x.n} thing${x.n > 1 ? 's' : ''} in ${fmtDur(Math.max(1, Math.round(x.total)))} · ${x.diff >= 0.5 ? `<span style="color:var(--good)">beat it by ${fmtDur(Math.round(x.diff))}</span>` : x.diff > -0.5 ? 'tied' : `missed by ${fmtDur(Math.round(-x.diff))}`}</div>`).join('')}
       ${bests.length ? `<div style="margin-top:8px">${bests.map(b => `<span class="pill good">new best</span> ${esc(b.title)} ${fmtDur(b.min)} <span class="muted small">(was ${fmtDur(b.prev)})</span>`).join('<br>')}</div>` : ''}</div>`;
   }
-  const st = r.side; if (st) h += `<div class="card"><h2>Side quests</h2>${st.map(x => `<div style="padding:8px 0;border-top:1px solid var(--line)"><div class="row" style="justify-content:space-between"><b>${x.q.icon} ${esc(x.q.name)}</b><span class="small">${esc(x.label)}</span></div><div class="bar xp" style="margin:6px 0"><i style="width:${clamp(x.pct * 100, 0, 100)}%"></i></div><div class="small qmsg ${x.level}">${esc(x.msg)}</div></div>`).join('')}</div>`;
+  const st = r.side; if (st) h += `<div class="card"><h2>Side quests</h2>${st.map(x => `<div style="padding:8px 0;border-top:1px solid var(--line)"><div class="row" style="justify-content:space-between"><b>${qIcon(x.q)} ${esc(x.q.name)}</b><span class="small">${esc(x.label)}</span></div><div class="bar xp" style="margin:6px 0"><i style="width:${clamp(x.pct * 100, 0, 100)}%"></i></div><div class="small qmsg ${x.level}">${esc(x.msg)}</div></div>`).join('')}</div>`;
   const waits = S.waiting.filter(w => w.status === 'open');
   if (waits.length) h += `<div class="card"><h2>Waiting on</h2><ul class="list">${waits.map(w => `<li><div class="grow">${esc(w.person)} · ${esc(w.what)}</div><span class="small ${w.due && w.due < T ? '' : 'muted'}">${w.due ? (w.due < T ? 'overdue' : 'due ' + dayLabel(w.due)) : ''}</span></li>`).join('')}</ul></div>`;
   if (S.set.share) h += `<a class="btn wide" href="${smsHref(S.set.sharePhone, recapText())}" data-act="sharedRecap">Send recap to ${esc(S.set.shareName || 'someone')}</a>`;
-  h += trophyCase();
   return h;
+}
+function viewTrophies() {
+  const f = UI.tf || 'all'; let h = '';
+  h += `<div class="chiprow">${[['all', 'All'], ['records', 'Records'], ['runs', 'Runs'], ['quests', 'Quests']].map(([k, l]) => `<button class="${f === k ? 'on' : ''}" data-act="tf" data-v="${k}">${l}</button>`).join('')}</div>`;
+  const ws = weekStats(); const days = weekDays(weekStart(L().T));
+  const wins = [];
+  (S.bestLog || []).forEach((b, i) => wins.push({ k: 'records', day: b.day, ord: i, icon: ic('clock'), title: 'New record', sub: `${b.title} · ${fmtMS(b.min)}`, pill: `−${fmtMS(b.prev - b.min)}` }));
+  (S.runsLog || []).forEach((r, i) => { if (r.n && r.diff >= 0.5) wins.push({ k: 'runs', day: r.day, ord: i, icon: ic('bolt'), title: 'Beat the clock', sub: `${r.label || 'Run'} · ${r.n} task${r.n > 1 ? 's' : ''}`, pill: `−${fmtMS(r.diff)}` }); });
+  S.quests.filter(q => q.done).forEach(q => wins.push({ k: 'quests', day: dayKey(new Date(q.doneAt || Date.now())), ord: 0, icon: qIcon(q), title: 'Quest complete', sub: q.name, pill: fmtDur(questLogged(q)) }));
+  const shown = wins.filter(w => f === 'all' || w.k === f).sort((a, b) => b.day.localeCompare(a.day) || b.ord - a.ord);
+  const count = f === 'all' ? ws.trophies + (S.runsLog || []).filter(r => r.n && r.diff >= 0.5).length : shown.length;
+  h += `<div class="trophyhero">${TROPHY}<div class="muted">${f === 'all' ? 'Your trophies' : f === 'records' ? 'Records broken' : f === 'runs' ? 'Runs won' : 'Quests complete'}</div><div class="tcount">${count}</div>
+    <div class="small muted">${ws.runs ? `this week: ${ws.won} of ${ws.runs} runs won` : 'race your own times to earn them'}</div></div>`;
+  h += `<div class="card"><h3 class="ser">Recent wins</h3>${shown.length ? `<ul class="wins">${shown.slice(0, 8).map(w => `<li><span class="wic">${w.icon}</span><span class="grow"><b>${esc(w.title)}</b><span class="meta">${esc(w.sub)}</span></span><span class="when">${esc(dayLabel(w.day)[0].toUpperCase() + dayLabel(w.day).slice(1))}</span></li>`).join('')}</ul>` : '<p class="muted">Nothing yet. Start a run from Home.</p>'}</div>`;
+  if (f === 'all' || f === 'records') h += personalBests();
+  return h;
+}
+function personalBests() {
+  const best = S.best || {}; const keys = Object.keys(best);
+  if (!keys.length) return `<div class="card"><h3 class="ser">Personal bests</h3><p class="muted">Finish something on the clock and its time shows up here. Then you race it.</p></div>`;
+  const rows = keys.map(k => { const name = (S.recName || {})[k] || k; const first = (S.recFirst || {})[k] ?? (S.hist[k] || [])[0] ?? best[k]; return { k, name, best: best[k], first, n: (S.recCount || {})[k] || (S.hist[k] || []).length, cat: catOf(name) }; })
+    .sort((a, b) => (b.first - b.best) - (a.first - a.best) || a.name.localeCompare(b.name));
+  return `<div class="card"><h3 class="ser">Personal bests</h3><ul class="wins">${rows.map(r => `<li><span class="wic">${r.cat.icon}</span><span class="grow"><b>${esc(r.name[0].toUpperCase() + r.name.slice(1))}</b><span class="meta">${r.first > r.best ? `${fmtMS(r.first)} → ${fmtMS(r.best)}` : fmtMS(r.best)} · done ${r.n}×</span></span>${r.first > r.best ? `<span class="gain">−${fmtMS(r.first - r.best)}</span>` : `<span class="gain flat">${fmtMS(r.best)}</span>`}</li>`).join('')}</ul></div>`;
+}
+function viewYou() {
+  const { T, min } = L(); const qs = activeQuests(); const wOpen = S.waiting.filter(w => w.status === 'open'); const wDue = wOpen.filter(w => w.followAt <= Date.now()).length;
+  const recapReady = min >= recapMin() && !S.recapDone[T];
+  const row = (tab, icon, title, sub, badge) => `<button class="mrow" data-act="tab" data-tab="${tab}"><span class="wic">${ic(icon)}</span><span class="grow"><b>${title}</b><span class="meta">${sub}</span></span>${badge ? `<span class="badge">${badge}</span>` : ''}${ic('next', 'chev')}</button>`;
+  let h = `<div class="card menu">`;
+  h += row('recap', 'moon', 'Evening recap', recapReady ? 'Ready now' : S.recapDone[T] ? 'Done for tonight' : `At ${fmtClock(recapMin())}`, recapReady ? '1' : '');
+  h += row('side', 'flag', 'Side quests', qs.length ? qs.map(q => q.name).slice(0, 3).join(', ') : 'Weekly hours or one-off projects', '');
+  h += row('wait', 'chat', 'Waiting on', wOpen.length ? `${wOpen.length} open${wDue ? ` · ${wDue} need a nudge` : ''}` : 'Things you handed off', wDue ? String(wDue) : '');
+  h += `</div><div class="card menu">`;
+  h += `<button class="mrow" data-act="settings"><span class="wic">${ic('moon')}</span><span class="grow"><b>Stop time</b><span class="meta">${fmtClock(stopMin())} every night</span></span>${ic('next', 'chev')}</button>`;
+  h += `<button class="mrow" data-act="settings"><span class="wic">${ic('gear')}</span><span class="grow"><b>Settings</b><span class="meta">Recap, sharing, alerts, backup</span></span>${ic('next', 'chev')}</button>`;
+  h += `</div><p class="foot">Everything stays on this phone. No account, nothing sent anywhere.</p>`;
+  return h;
+}
+function openAdd(prefill) {
+  UI.sheetKind = 'add';
+  openSheet(`<div class="sheethead"><h3 class="ser">Add or change</h3><button class="iconbtn sm" data-act="close" aria-label="Close">${ic('x')}</button></div>
+    <div class="inputwrap"><textarea id="inp" rows="4" placeholder="One thing or everything. “dishes”, “wash 2 loads then fold”, “done with dishes”, “call mom at 4”"></textarea>
+    <button class="mic" data-act="mic" data-target="inp" aria-label="Talk">${ic('mic')}</button></div>
+    <button class="btn pri wide go" style="margin-top:10px" data-act="go">Add</button>
+    <div class="sechead" style="margin-top:18px"><h2>Quick add</h2></div>${qaChips()}
+    <div class="tiles"><button data-act="runBuild">${ic('bolt')}<span>Build a run</span></button><button data-act="handoffNew">${ic('chat')}<span>Hand off</span></button><button data-act="newQuest">${ic('flag')}<span>Side quest</span></button></div>`);
+  const el = $('#inp'); el.value = prefill != null ? prefill : getDraft('inp'); if (prefill != null) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
 }
 function trophyCase() {
   const best = S.best || {}; const keys = Object.keys(best); if (!keys.length) return `<div class="card"><h2>Trophy case</h2><p class="muted">Finish something on the clock and its time goes here. Then you race it.</p></div>`;
@@ -1823,7 +2042,7 @@ function trophyCase() {
   const byCat = {}; const order = []; rows.sort((a, b) => a.name.localeCompare(b.name)).forEach(r => { if (!byCat[r.cat.id]) { byCat[r.cat.id] = []; order.push(r.cat); } byCat[r.cat.id].push(r); });
   const recent = (S.bestLog || []).slice(-5).reverse();
   return `<div class="card"><div class="hudtop"><span class="tag">${TROPHY.replace('class="trophy"', 'class="trophy sm"')} Trophy case</span><span class="muted small">${keys.length} records</span></div>
-    ${recent.length ? `<div class="small muted" style="margin:6px 0 2px">Latest</div>${recent.map(b => `<div class="sp"><span>🏆 ${esc(b.title)}</span><span>${fmtMS(b.min)} <em class="up">−${fmtMS(b.prev - b.min)}</em></span></div>`).join('')}` : ''}
+    ${recent.length ? `<div class="small muted" style="margin:6px 0 2px">Latest</div>${recent.map(b => `<div class="sp"><span>${ic('trophy', 'gold')} ${esc(b.title)}</span><span>${fmtMS(b.min)} <em class="up">−${fmtMS(b.prev - b.min)}</em></span></div>`).join('')}` : ''}
     ${order.map(c => `<div class="cathead" style="margin-top:10px">${c.icon} ${esc(c.name)}</div><div class="tgrid">${byCat[c.id].map(r => `<div class="tcell"><div class="tn">${esc(r.name)}</div><div class="tb">${fmtMS(r.best)}</div><div class="tl">last ${r.last != null ? fmtMS(r.last) : '—'} · ×${r.n}</div></div>`).join('')}</div>`).join('')}</div>`;
 }
 function recapText() {
@@ -1948,7 +2167,16 @@ document.addEventListener('click', async e => {
     case 'settings': settingsSheet(); break;
     case 'close': closeSheet(); render(); break;
     case 'obDone': S.set.stop = $('#obStop').value || S.set.stop; S.onboarded = true; save(); render(); $('#inp')?.focus(); break;
-    case 'go': { const v = $('#inp').value; if (!v.trim()) break; if (!S.onboarded) S.onboarded = true; UI.lastDone = null; UI.stuckPre = null; setDraft('inp', ''); handleInput(v); break; }
+    case 'openAdd': openAdd(); break;
+    case 'qa': { const t = addTask(b.dataset.v, { merge: true }); bumpAdd(t.title); delete t._merged; save(); const inSheet = UI.sheetKind === 'add'; if (inSheet) closeSheet(); toast(tq(t) > 1 ? `${t.title} ×${tq(t)}` : `Added ${t.title.toLowerCase()}`); render(); break; }
+    case 'qaEdit': UI.qaEdit = !UI.qaEdit; if (UI.sheetKind === 'add') { UI.qaEdit = false; } render(); break;
+    case 'qaHide': S.qaHidden = [...new Set([...(S.qaHidden || []), b.dataset.v.toLowerCase()])]; save(); render(); break;
+    case 'check': { const t = S.tasks.find(x => x.id === id); if (!t) break; const snap = JSON.stringify({ tasks: S.tasks, waiting: S.waiting, active: S.active }); t.status = 'done'; t.doneAt = Date.now(); t.doneDay = T; t.actual = t.est; UI.undo = { snap, lines: [`${t.title} done.`] }; save(); render(); break; }
+    case 'handoffNew': { const lastP = (S.waiting[S.waiting.length - 1] || {}).person; closeSheet(); openAdd(lastP ? `I need my ${lastP} to ` : 'I need '); break; }
+    case 'newQuest': closeSheet(); setTab('side'); break;
+    case 'tf': UI.tf = b.dataset.v; render(); break;
+    case 'schedDay': UI.schedDay = b.dataset.v; render(); break;
+    case 'go': { const v = $('#inp').value; if (!v.trim()) break; closeSheet(); if (!S.onboarded) S.onboarded = true; UI.lastDone = null; UI.stuckPre = null; setDraft('inp', ''); handleInput(v); break; }
     case 'mic': startMic(b.dataset.target || 'inp', b); break;
     case 'start': UI.stuckPre = null; startTask(id); closeSheet(); render(); break;
     case 'startAnyway': UI.pastStopOk = true; closeSheet(); startTask(id); UI.pastStopOk = false; break;
@@ -2034,7 +2262,7 @@ document.addEventListener('click', async e => {
     case 'moveTask': { const t = S.tasks.find(x => x.id === id); t.slot = nextFree(t.est); t.pin = null; t.roll = (t.roll || 0) + 1; if (t.status === 'missed') t.status = 'open'; save(); closeSheet(); toast(`moved to ${dayLabel(t.slot.day)} ${fmtClock(t.slot.min)}.`); render(); break; }
     case 'markDone': { const t = S.tasks.find(x => x.id === id); t.status = 'done'; t.doneAt = Date.now(); t.doneDay = T; t.actual = t.est; t.est0 = t.est; save(); closeSheet(); toast(`${shortName(t.title)}: marked done.`); render(); break; }
     case 'drop': { const t = S.tasks.find(x => x.id === id); t.status = 'dropped'; save(); closeSheet(); toast(`${shortName(t.title)} dropped. it's off your plate.`); render(); break; }
-    case 'handoff': { const t = S.tasks.find(x => x.id === id); t.status = 'dropped'; save(); closeSheet(); UI.tab = 'now'; render(); const i = $('#inp'); i.value = `I need my husband to ${t.title.toLowerCase()} by `; i.focus(); break; }
+    case 'handoff': { const t = S.tasks.find(x => x.id === id); t.status = 'dropped'; save(); closeSheet(); render(); const lastP = (S.waiting[S.waiting.length - 1] || {}).person; openAdd(`I need ${lastP ? 'my ' + lastP : 'my partner'} to ${t.title.toLowerCase()} by `); break; }
     case 'clearLeave': S.leave = null; save(); render(); break;
     case 'compose': openComposer(id, b.dataset.kind); break;
     case 'tone': UI.comp.tone = b.dataset.v; openComposer(UI.comp.wid, UI.comp.kind); break;
@@ -2068,7 +2296,7 @@ document.addEventListener('click', async e => {
       setDraft('questInp', '');
       const pq = parseQuest(/^\s*(side quest|quest|one[- ]?off|project)/i.test(txt) || /side (job|gig|hustle)/i.test(txt) ? txt : 'quest: ' + txt);
       if (!pq.hours) { questSheet(null, pq); break; }
-      const q = upsertQuest(pq); UI.notes = [`quest saved: ${q.icon} ${q.name}.`]; save(); render(); break;
+      const q = upsertQuest(pq); UI.notes = [`quest saved: ${q.name}.`]; save(); render(); break;
     }
     case 'questEdit': questSheet(id); break;
     case 'questType': b.parentElement.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c === b)); $('#qDueWrap').style.display = b.dataset.v === 'oneoff' ? '' : 'none'; break;
@@ -2078,7 +2306,7 @@ document.addEventListener('click', async e => {
       let q = id ? S.quests.find(x => x.id === id) : null;
       if (!q) { q = { id: uid(), created: Date.now(), icon: questIcon(name) }; S.quests.push(q); }
       Object.assign(q, { name, hours, type, due }); if (!q.icon) q.icon = questIcon(name);
-      save(); closeSheet(); toast(`${q.icon} ${q.name} saved.`); render(); break;
+      save(); closeSheet(); toast(`${q.name} saved.`); render(); break;
     }
     case 'questDone': { const q = S.quests.find(x => x.id === id); q.done = true; q.doneAt = Date.now(); save(); closeSheet(); showFull(`<div class="winbox">${TROPHY}<div class="eyebrow">Quest complete</div><div class="huge">${esc(q.name)}</div><p style="font-size:18px">${fmtDur(questLogged(q))} logged on it.</p><button class="btn pri wide" style="margin-top:24px" data-act="fullClose">Nice</button></div>`); break; }
     case 'questDel': { if (confirm('Remove this quest? Its logged time is kept in your history.')) { S.quests = S.quests.filter(x => x.id !== id); save(); closeSheet(); render(); } break; }
@@ -2089,7 +2317,7 @@ document.addEventListener('click', async e => {
       t.title = q.name; setEst(t, Math.max(15, Math.min(180, +b.dataset.m || 60))); nudgeActed(); save(); startTask(t.id); break;
     }
     case 'logSide': UI.sheetKind = 'log'; openSheet(`<h3>Log quest time</h3><div class="stack">
-        <label class="small muted">Quest</label><select id="logQ">${activeQuests().map(q => `<option value="${q.id}" ${q.id === id ? 'selected' : ''}>${q.icon} ${esc(q.name)}</option>`).join('')}</select>
+        <label class="small muted">Quest</label><select id="logQ">${activeQuests().map(q => `<option value="${q.id}" ${q.id === id ? 'selected' : ''}>${esc(q.name)}</option>`).join('')}</select>
         <label class="small muted">Minutes</label><input type="number" id="logMin" inputmode="numeric" value="60">
         <label class="small muted">Day</label><select id="logDay">${weekDays(weekStart(T)).filter(d => d <= T).reverse().map(d => `<option value="${d}">${dayLabel(d)}</option>`).join('')}</select>
         <button class="btn pri wide" data-act="logSave">Log it</button><button class="btn wide" data-act="close">Cancel</button></div>`); break;
@@ -2103,7 +2331,7 @@ document.addEventListener('click', async e => {
       const moved = lockRecap(UI.dec || {}); UI.dec = {};
       toast(moved.length ? `locked. ${moved.length} thing${moved.length > 1 ? 's' : ''} got hard slots.` : 'locked. nothing carried over.');
       render();
-      if (handoffs.length) { UI.tab = 'now'; render(); $('#inp').value = `I need my husband to ${handoffs[0].title.toLowerCase()} by `; $('#inp').focus(); }
+      if (handoffs.length) { const lastP = (S.waiting[S.waiting.length - 1] || {}).person; openAdd(`I need ${lastP ? 'my ' + lastP : 'my partner'} to ${handoffs[0].title.toLowerCase()} by `); }
       break;
     }
     case 'sharedRecap': break;
