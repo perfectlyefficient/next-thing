@@ -281,6 +281,11 @@ nav .dot{position:absolute;top:4px;right:calc(50% - 16px);width:8px;height:8px;b
 .sheet-bg.show{display:flex}
 .sheet{background:var(--card);width:100%;max-width:560px;border-radius:28px 28px 0 0;padding:18px 16px calc(env(safe-area-inset-bottom) + 20px);max-height:92vh;overflow:auto}
 .sheet h3{margin:0 0 10px;font-size:21px;font-family:var(--serif);font-weight:600}
+.titleedit{flex:1;display:flex;align-items:center;gap:8px;margin-right:10px;border-bottom:1px dashed var(--line)}
+.titleedit .ic{color:var(--sub);width:18px;height:18px}
+.titleedit input{border:0;background:transparent;padding:6px 0;font-family:var(--serif);font-size:22px;font-weight:600;border-radius:0}
+.titleedit input:focus{outline:none}
+.qchip.on{background:var(--acc);color:var(--acc-ink);border-color:var(--acc)}.qchip.on .ic{color:var(--acc-ink)}
 .sheethead{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}.sheethead h3{margin:0}
 .tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:16px}
 .tiles button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 6px;border-radius:18px;background:var(--bg);border:1px solid var(--line);font-size:13px;font-weight:600;text-align:center}
@@ -389,6 +394,10 @@ function fill(t, v) { return t.replace(/\{(\w+)\}/g, (_, k) => v[k] ?? ''); }
 
 /* ---------------- time guesses ---------------- */
 const TABLE = [
+  [/\b(gather|collect|round up|sort)\b/, 'gather laundry', 5, 'grab the basket and do one room'],
+  [/\b(put|load|start|throw)\b.*\bwasher\b|start a load/, 'start washer', 5, 'carry the basket to the washer'],
+  [/\b(move|transfer|switch|swap|put)\b.*\bdryer\b|^dryer/, 'move to dryer', 5, 'open the washer lid'],
+  [/put .*away|hang (up )?clothes/, 'put away', 10, 'carry the folded pile to its room'],
   [/meal ?prep/, 'meal prep', 60, 'get out the containers. that\'s it.'],
   [/unload (the )?dishwasher|empty (the )?dishwasher/, 'unload dishwasher', 10, 'open the dishwasher and pull out the top rack'],
   [/dish(es)?|dishwasher/, 'dishes', 15, 'put the first plate in the sink'],
@@ -476,7 +485,7 @@ const ICONS = {
 };
 const ic = (n, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n] || ICONS.dot}</svg>`;
 const CATS = [
-  { id: 'laundry', name: 'Laundry', icon: ic('basket'), re: /laundry|\bwash|dryer|\bfold|towel|sheets|\bloads?\b|put (it|clothes) away|hang (up )?clothes|\biron/ },
+  { id: 'laundry', name: 'Laundry', icon: ic('basket'), re: /laundry|clothes|\bwash|dryer|\bfold|towel|sheets|\bloads?\b|put (it|clothes) away|hang (up )?clothes|\biron/ },
   { id: 'kitchen', name: 'Kitchen', icon: ic('utensils'), re: /dish|kitchen|counter|cook|dinner|lunch|breakfast|meal|fridge|stove|oven|bottles/ },
   { id: 'clean', name: 'Cleaning', icon: ic('sparkle'), re: /vacuum|sweep|\bmop|\bdust|bathroom|toilet|\btub|tidy|clean|declutter|trash|garbage|recycl|make (the |my )?bed|windows|organi[sz]e|closet|garage/ },
   { id: 'kid', name: 'Kiddo', icon: ic('baby'), re: /baby|diaper|daycare|\bnap\b|toddler|\bkid|crib|stroller|pediatric|sippy|toys/ },
@@ -638,7 +647,8 @@ function splitItems(text) {
   for (let p of first) {
     if (!p || !p.trim()) continue;
     const ands = p.split(/\s+and\s+/i);
-    if (ands.length > 1 && ands.every(a => a.trim().split(/\s+/).length >= 2) && !ands.slice(1).some(a => /\b(it|them|those|that|this)\b/i.test(a))) out.push(...ands); else out.push(p);
+    const possessive = ands.length > 1 && ands.some((a, i) => i < ands.length - 1 && /\b(mine|yours|his|hers|ours|theirs|me|my|her|him|[a-z]+'s)\s*$/i.test(a.trim())) || ands.slice(1).some(a => /^[a-z]+(’|')s\b/i.test(a.trim()) || /^(my|mine|his|her|our|their)\b/i.test(a.trim()) && !/\b(do|wash|clean|fold|call|pay|get|make|take|put|pick|buy|send|email|text|book|vacuum|sweep|mop|wipe|cook)\b/i.test(a));
+    if (ands.length > 1 && !possessive && ands.every(a => a.trim().split(/\s+/).length >= 2) && !ands.slice(1).some(a => /\b(it|them|those|that|this)\b/i.test(a))) out.push(...ands); else out.push(p);
   }
   return out.map(s => s.trim()).filter(s => s.replace(/[^a-z]/gi, '').length > 1);
 }
@@ -1005,7 +1015,7 @@ function nextFree(est, fromDay) {
 /* ---------------- whole-day schedule: fixed times stay, the rest flows ---------------- */
 const WAITS = [[/dishwasher/, 90], [/\bwash|washer|load of laundry|^laundry$|towels|sheets/, 45], [/dryer|\bdry\b/, 50], [/slow cooker|crock ?pot|instant pot/, 60], [/\bbake|oven|roast/, 40], [/\bsoak/, 30]];
 function waitOf(t) { const x = t.title.toLowerCase(); if (/fold|put .*away|unload|empty|hang/.test(x)) return 0; const w = WAITS.find(([re]) => re.test(x)); return w ? w[1] : 0; }
-const LAUNDRY_STAGE = x => /put .*away|hang (up )?clothes|hang up/.test(x) ? 3 : /\bfold/.test(x) ? 2 : /dryer|\bdry\b/.test(x) ? 1 : /\bwash|laundry|towels|sheets|load/.test(x) ? 0 : -1;
+const LAUNDRY_STAGE = x => /put .*away|hang (up )?clothes|hang up/.test(x) ? 4 : /\bfold/.test(x) ? 3 : /dryer|\bdry\b/.test(x) ? 2 : /\bgather|collect|round up|\bsort/.test(x) ? 0 : /\bwash|washer|laundry|towels|sheets|load|clothes/.test(x) ? 1 : -1;
 function openPreds(t) { return (t.after || []).map(id => S.tasks.find(x => x.id === id)).filter(x => x && (x.status === 'open' || x.status === 'missed')); }
 function autoLink(t, batch) {
   if (t.after && t.after.length) return;
@@ -1306,6 +1316,7 @@ function applyCmd(kind, t, arg, changes, ctx) {
       if (!r.t) return false;
       t.after = [...new Set([...(t.after || []), r.t.id])]; changes.push(`${name} now waits for ${shortName(r.t.title)}.`); break;
     }
+    case 'doneby': markDoneBy(t, arg); changes.push(`${name} marked done by ${arg}.`); break;
     case 'clear': t.dueTime = null; if (t.slot && t.slot.fixed) t.slot = null; changes.push(`${name} has no set time now.`); break;
     case 'start': UI.startAfter = t.id; changes.push(`starting ${name}.`); break;
   }
@@ -1315,6 +1326,14 @@ function tryCommand(raw, changes, notes) {
   let s = raw.trim().toLowerCase().replace(/[.!?]+$/, '');
   for (let i = 0; i < 3; i++) s = s.replace(/^(and|also|then|oh|plus|so|ok|okay|um|uh|please|pls|can you|could you|go ahead and)\b[\s,]*/, '');
   let m = s.match(/^(?:my\s+)?([a-z]+)\s+(?:did|finished|took care of|handled|already did|got|did do|is done with)\s+(.+)$/);
+  const pm = s.match(/^(?:my\s+)?([a-z]+)\s+(already\s+)?(did|finished|took care of|handled|got|folded|washed|moved|put|cleaned|vacuumed|swept|mopped|wiped|unloaded|loaded|emptied|made|cooked|took out|gathered|started|switched|dried|picked up|paid|called)\s+(.+)$/);
+  if (pm && !/^(i|we|you|it|that|this|then|also|just)$/.test(pm[1]) && (RELATIONS.test(pm[1]) || helperNames().some(h => h.toLowerCase() === pm[1]) || /^[A-Z]/.test(raw.trim().replace(/^(my\s+)/i, '')))) {
+    const isWait = S.waiting.some(w => w.status === 'open' && w.person.toLowerCase() === pm[1]);
+    const verbQ = /^(did|finished|took care of|handled|got)$/.test(pm[3]) ? pm[4] : pm[3].replace(/ed$/, '').replace(/^took out$/, 'take out') + ' ' + pm[4];
+    const r = matchTasks(verbQ, S.tasks.filter(t => (t.status === 'open' || t.status === 'missed') && t.kind !== 'side'));
+    if (r.t && !isWait) { const who = raw.trim().replace(/^my\s+/i, '').split(/\s+/)[0]; markDoneBy(r.t, who); changes.push(`${shortName(r.t.title)} marked done by ${who}.`); return true; }
+    if (r.ambiguous && !isWait) { UI.asks.push({ kind: 'doneby', arg: raw.trim().replace(/^my\s+/i, '').split(/\s+/)[0], q: verbQ, ids: r.ambiguous.map(t => t.id) }); return true; }
+  }
   if (m) {
     const ws = S.waiting.filter(w => w.status === 'open' && w.person.toLowerCase() === m[1]);
     if (ws.length) {
@@ -1417,19 +1436,21 @@ function handleInput(text) {
     }
     { const bm = it.toLowerCase().match(new RegExp('\\b(busy|at work|working|out|gone|in meetings?|stuck at work|not home)\\b.*\\b(until|till|til|through)\\s+' + TIME_RE));
       if (bm) { const v = parseClock(bm[3].replace(/\./g, '')); if (v != null) { S.busyUntil = { day: L().T, min: v }; notes.push(`got it. nothing gets scheduled before ${fmtClock(v)} today.`); continue; } } }
+    if (laundryWhole(it)) { const ch = addLaundryChain(it); ch.forEach(t => { made.push(t); madeSeg.push([t, segOf[ii]]); }); notes.push(`laundry split into steps: gather → washer → dryer → fold.`); bumpAdd(cleanTitle(it) || it); continue; }
     const nt = addTask(it); madeSeg.push([nt, segOf[ii]]); if (nt._merged) { delete nt._merged; notes.push(`${shortName(nt.title)} is ×${tq(nt)} now.`); if (!made.includes(nt)) made.push(nt); continue; }
     made.push(nt);
     if (nt.slot && nt.slot.fixed) notes.push(`scheduled: ${shortName(nt.title)} ${dayLabel(nt.slot.day)} at ${fmtClock(nt.slot.min)}.`);
     else if (nt.dueTime != null) notes.push(`deadline: ${shortName(nt.title)} by ${fmtClock(nt.dueTime)} ${dayLabel(nt.due)}. I'll tell you to start by ${fmtClock(startBy(nt))}.`);
   }
-  made.forEach(t => bumpAdd(t.title));
+  made.forEach(t => { if (!t.chain) bumpAdd(t.title); });
   // "do X then Y": Y waits for X. otherwise auto-link wash → dry → fold → put away
   for (const [t, sg] of madeSeg) {
+    if (t.chain && t.after && t.after.length) continue;
     const firstOfSeg = madeSeg.find(([, g]) => g === sg)[0] === t;
     if (sg > 0 && firstOfSeg) { const prevSeg = madeSeg.filter(([o, g]) => g === sg - 1 && o !== t); const prev = prevSeg.length ? prevSeg[prevSeg.length - 1][0] : null; if (prev) { t.after = [...new Set([...(t.after || []), prev.id])]; continue; } }
     autoLink(t, made);
   }
-  const linked = made.filter(t => t.after && t.after.length);
+  const linked = made.filter(t => t.after && t.after.length && !t.chain);
   if (linked.length) notes.push(`order noted: ${linked.map(t => `${shortName(t.title)} after ${openPreds(t).map(o => shortName(o.title)).join(' + ') || 'its first step'}`).join(', ')}.`);
   save();
   UI.notes = notes; UI.quick = null; UI.dump = null;
@@ -1440,6 +1461,31 @@ function handleInput(text) {
   else if (made.length > 1) UI.dump = made.map(t => t.id);
   render();
   if (deleg) openComposer(deleg.id, 'ask', true);
+}
+
+/* ---------------- laundry becomes steps ---------------- */
+const LAUNDRY_STEP_WORDS = /\b(fold|dry|dryer|away|gather|collect|sort|hang|washer|iron|transfer|move|switch)\b/i;
+function laundryWhole(raw) { const x = raw.toLowerCase(); return S.set.laundrySteps !== false && /\b(clothes|laundry|loads?|towels|sheets|whites|darks)\b/.test(x) && !LAUNDRY_STEP_WORDS.test(x) && !/dish/.test(x); }
+function laundryOwner(raw) {
+  const m = raw.match(/\b(?:do|wash|start|run|get|finish|clean)\s+(?:the\s+)?(.+?)\s+(?:clothes|laundry|loads?|towels|sheets|whites|darks)\b/i); if (!m) return '';
+  let o = m[1].replace(/\b(\d+|a|an|one|two|three|four|small|little|big|large|huge|full|load|loads|of|some)\b/gi, '').replace(/\s+/g, ' ').trim();
+  if (!o) return ''; o = o.replace(/\s+and\s+/gi, ' & ').replace(/\bmine\b/i, 'mine');
+  return o.replace(/^([a-z])/, c => c);
+}
+function addLaundryChain(raw) {
+  const qs = parseQtySize(raw); const n = qs.qty || 1; const own = laundryOwner(raw); const sfx = own ? ` (${own})` : '';
+  const thing = /towel/i.test(raw) ? 'towels' : /sheets/i.test(raw) ? 'sheets' : 'laundry';
+  const { due, time } = parseDue(raw); const chain = uid();
+  const steps = [[`Gather ${thing}${sfx}`, 1], [`Put ${thing} in the washer${sfx}`, n], [`Move ${thing} to the dryer${sfx}`, n], [`Fold ${thing}${sfx}`, n]];
+  const made = []; let prev = null;
+  for (const [title, q] of steps) {
+    const t = addTask(title, { merge: false }); t.title = title; t.key = keyFor(title);
+    if (qs.size) setSize(t, qs.size); setQty(t, q); t.chain = chain;
+    if (prev && !(t.after || []).includes(prev.id)) t.after = [...(t.after || []), prev.id];
+    prev = t; made.push(t);
+  }
+  if (due) { prev.due = due; prev.dueTime = time; }
+  return made;
 }
 
 /* ---------------- quick add: learns what you add most ---------------- */
@@ -1693,12 +1739,38 @@ async function notify(title, body) {
   } catch (e) {}
 }
 
+/* ---------------- done by someone else ---------------- */
+function helperNames() { const set = new Map(); [...Object.keys(S.people || {}), ...S.waiting.map(w => w.person), ...(S.helpers || [])].forEach(n => { if (n && !set.has(n.toLowerCase())) set.set(n.toLowerCase(), n[0].toUpperCase() + n.slice(1)); }); return [...set.values()]; }
+function markDoneBy(t, who) {
+  who = who.trim(); who = who[0].toUpperCase() + who.slice(1);
+  if (S.active && S.active.id === t.id) S.active = null;
+  if (t.status === 'done' && !t.doneBy) removeRecords(t);
+  t.status = 'done'; t.doneBy = who; t.doneAt = t.doneAt || Date.now(); t.doneDay = t.doneDay || L().T; t.actual = null;
+  S.helpers = [...new Set([...(S.helpers || []), who])];
+  save();
+}
+function whoSheet(id) {
+  const t = S.tasks.find(x => x.id === id); UI.sheetKind = 'who';
+  openSheet(`<div class="sheethead"><h3>Who did it?</h3><button class="iconbtn sm" data-act="close" aria-label="Close">${ic('x')}</button></div>
+    <p class="muted" style="margin:0 0 12px">${esc(dispTitle(t))}. It counts as done and stays out of your times and records.</p>
+    <div class="qa">${helperNames().map(n => `<button class="qchip" data-act="whoPick" data-id="${t.id}" data-v="${esc(n)}">${ic('user')} ${esc(n)}</button>`).join('')}</div>
+    <div class="row" style="margin-top:12px;flex-wrap:nowrap"><input id="whoName" placeholder="Someone else: name" style="flex:1"><button class="btn pri" data-act="whoPick" data-id="${t.id}">Done</button></div>`);
+}
+
 /* ---------------- fix a finished time ---------------- */
 function editDoneSheet(id) {
-  const t = S.tasks.find(x => x.id === id); if (!t) return; UI.sheetKind = 'editdone';
+  const t = S.tasks.find(x => x.id === id); if (!t) return; if (UI.sheetKind !== 'editdone' || UI._sheetId !== id) $('#sheet').scrollTop = 0; UI.sheetKind = 'editdone'; UI._sheetId = id;
   const act = Math.max(1, Math.round(t.actual || t.est)); const end = new Date(t.doneAt || Date.now());
-  openSheet(`<div class="sheethead"><h3>Fix the time</h3><button class="iconbtn sm" data-act="close" aria-label="Close">${ic('x')}</button></div>
-    <p class="muted" style="margin:0 0 12px">${esc(dispTitle(t))} · marked done at ${fmtClock(end.getHours() * 60 + end.getMinutes())}</p>
+  const people = helperNames();
+  const whoRow = `<label class="lbl">Who did it?</label><div class="qa"><button class="qchip ${!t.doneBy ? 'on' : ''}" data-act="setDoneBy" data-id="${t.id}" data-v="">${ic('user')} Me</button>${people.map(n => `<button class="qchip ${t.doneBy === n ? 'on' : ''}" data-act="setDoneBy" data-id="${t.id}" data-v="${esc(n)}">${esc(n)}</button>`).join('')}<button class="qchip" data-act="byOther" data-id="${t.id}">${ic('plus')} Someone else</button></div>`;
+  if (t.doneBy) {
+    openSheet(`<div class="sheethead"><div class="titleedit">${ic('pen')}<input id="mTitle" data-id="${t.id}" value="${esc(t.title)}" aria-label="Task name"></div><button class="iconbtn sm" data-act="close" aria-label="Close">${ic('x')}</button></div>
+      <p class="muted" style="margin:0 0 4px">Done by ${esc(t.doneBy)}.</p>${whoRow}
+      <button class="btn wide ghost" style="margin-top:14px" data-act="edUndo" data-id="${t.id}">It didn't actually get done</button>`);
+    return;
+  }
+  openSheet(`<div class="sheethead"><div class="titleedit">${ic('pen')}<input id="mTitle" data-id="${t.id}" value="${esc(t.title)}" aria-label="Task name"></div><button class="iconbtn sm" data-act="close" aria-label="Close">${ic('x')}</button></div>
+    <p class="muted" style="margin:0 0 4px">Marked done at ${fmtClock(end.getHours() * 60 + end.getMinutes())}</p>${whoRow}
     <label class="lbl">How long did it actually take?</label>
     <div class="row" style="flex-wrap:nowrap"><button class="round" data-act="edAdj" data-m="-5">−5</button><button class="round" data-act="edAdj" data-m="-1">−1</button>
       <div style="flex:1;position:relative"><input id="edMin" type="number" inputmode="numeric" min="1" value="${act}" style="text-align:center;font-size:22px;font-weight:700"><span class="small muted" style="position:absolute;right:12px;top:14px">min</span></div>
@@ -1790,8 +1862,8 @@ function leavePlan() {
 function setTab(t) { UI.tab = t; try { localStorage.setItem(KEY + '.tab', t); } catch (e) {} render(); window.scrollTo(0, 0); }
 let toastT;
 function toast(msg) { const el = $('#toast'); el.textContent = msg; el.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('show'), clamp(msg.length * 55, 3000, 8000)); }
-function openSheet(html) { $('#sheet').innerHTML = html; $('#sheetbg').classList.add('show'); }
-function closeSheet() { $('#sheetbg').classList.remove('show'); UI.comp = null; UI.sheetKind = null; }
+function openSheet(html) { const sh = $('#sheet'); const same = UI._lastSheet === UI.sheetKind + (UI._sheetId || ''); sh.innerHTML = html; if (!same) sh.scrollTop = 0; $('#sheetbg').classList.add('show'); }
+function closeSheet() { $('#sheetbg').classList.remove('show'); $('#sheet').scrollTop = 0; UI.comp = null; UI.sheetKind = null; UI._sheetId = null; }
 function showFull(html) { $('#full').innerHTML = html; $('#full').classList.add('show'); }
 function hideFull() { $('#full').classList.remove('show'); }
 
@@ -1856,7 +1928,7 @@ function todayRow(t) {
   const { T } = L(); const lt = lastTime(t); const meta = [fmtDur(t.est)];
   if (t.slot && t.slot.day === T) meta.push(`at ${fmtClock(t.slot.min)}`); else if (t.dueTime != null && t.due === T) meta.push(`due ${fmtClock(t.dueTime)}`); else if (lt != null) meta.push(`beat ${fmtMS(lt * tq(t))}`);
   if (t.status === 'missed') meta.push('didn\'t happen');
-  const pr = openPreds(t); if (pr.length) meta.push(`after ${shortName(pr[0].title)}`);
+  const pr = openPreds(t); if (pr.length) meta.push(`after ${shortName(pr[0].title).replace(/\s*\(.*\)$/, '')}`);
   return `<li class="trow"><button class="cbox" data-act="check" data-id="${t.id}" aria-label="Mark done"></button>
     <button class="tbody" data-act="taskMenu" data-id="${t.id}"><span class="cat">${catOf(t).icon}</span><span><span class="t">${esc(t.title)}${tq(t) > 1 ? ` <span class="qty">×${tq(t)}</span>` : ''}</span><span class="meta">${esc(meta.join(' · '))}</span></span></button>
     ${pr.length ? '' : `<button class="play" data-act="start" data-id="${t.id}" aria-label="Start">${ic('play')}</button>`}</li>`;
@@ -1935,7 +2007,7 @@ function viewHome() {
   if (todayOpen.length || doneT.length) {
     h += `<div class="card"><div class="sechead"><h3 class="ser">Today</h3><button class="link" data-act="tab" data-tab="plan">See plan</button></div><ul class="tlist">`;
     h += todayOpen.slice(0, 8).map(x => todayRow(x.t)).join('');
-    h += doneT.slice(-4).reverse().map(d => `<li class="trow done"><span class="cbox on">${ic('check')}</span><button class="tbody" data-act="editDone" data-id="${d.id}"><span class="cat">${catOf(d).icon}</span><span><span class="t">${esc(d.title)}</span><span class="meta">${fmtDur(d.actual || d.est)} · done · <u>fix time</u></span></span></button></li>`).join('');
+    h += doneT.slice(-4).reverse().map(d => `<li class="trow done"><span class="cbox on">${ic('check')}</span><button class="tbody" data-act="editDone" data-id="${d.id}"><span class="cat">${catOf(d).icon}</span><span><span class="t">${esc(d.title)}</span><span class="meta">${d.doneBy ? `done by ${esc(d.doneBy)} · <u>edit</u>` : `${fmtDur(d.actual || d.est)} · done · <u>edit</u>`}</span></span></button></li>`).join('');
     h += `</ul>${todayOpen.length > 8 ? `<button class="link" data-act="tab" data-tab="plan">+${todayOpen.length - 8} more</button>` : ''}</div>`;
   } else if (S.onboarded) h += `<div class="empty">${ic('sparkle')}<div>Nothing on today's list.<br><span class="muted">Tap + to add something.</span></div></div>`;
   return h;
@@ -1999,7 +2071,7 @@ function viewSchedule() {
     if (e.type === 'task') {
       const t = e.u.t; const preds = (t.after || []).map(id => S.tasks.find(x => x.id === id)).filter(Boolean);
       const sub = [`${fmtClock(e.start)} – ${fmtClock(e.end)}`];
-      if (preds.length && e.u.i === 0) sub.push(`after ${preds.map(x => shortName(x.title)).join(' + ')}`);
+      if (preds.length && e.u.i === 0) sub.push(`after ${preds.map(x => shortName(x.title).replace(/\s*\(.*\)$/, '')).join(' + ')}`);
       if (t.dueTime != null && t.due === day) sub.push(`due ${fmtClock(t.dueTime)}`);
       const first = e.u.i === 0;
       h += `<div class="tlrow" ${first ? `data-drag="${t.id}"` : `data-dragsub="${t.id}"`}><div class="tt">${fmtClock(e.start)}</div><div class="blk c-${catOf(t).id}" style="${ht}">${first ? `<span class="grip" data-grip="${t.id}" aria-label="Drag to move">${ic('grip')}</span>` : '<span class="grip ghostgrip"></span>'}<span class="cat">${catOf(t).icon}</span>
@@ -2138,7 +2210,7 @@ function viewRecap() {
   const runsT = (S.runsLog || []).filter(x => x.day === T && x.n), bestsT = (S.bestLog || []).filter(x => x.day === T);
   if (false) h += `<div class="scoreboard"><div><b>${r.done.length}</b><i>done</i></div><div><b>${runsT.filter(x => x.diff >= 0.5).length}<span class="muted">/${runsT.length}</span></b><i>runs won</i></div><div class="gold"><b>${bestsT.length}</b><i>new records</i></div></div>`;
   h += `<div class="card"><h3>${title}</h3>${min < recapMin() ? `<p class="small muted">Recap is meant for ${fmtClock(recapMin())}, but you can look any time.</p>` : ''}</div>`;
-  h += `<div class="card"><h2>Finished (${r.done.length})</h2>${r.done.length ? `<ul class="list">${r.done.map(t => `<li><div class="grow">${esc(t.title)}</div><button class="link small" data-act="editDone" data-id="${t.id}">${fmtDur(t.actual)} · fix</button></li>`).join('')}</ul>` : '<p class="muted">Nothing finished today. That\'s the honest count.</p>'}</div>`;
+  h += `<div class="card"><h2>Finished (${r.done.length})</h2>${r.done.length ? `<ul class="list">${r.done.map(t => `<li><div class="grow">${esc(t.title)}</div><button class="link small" data-act="editDone" data-id="${t.id}">${t.doneBy ? 'by ' + esc(t.doneBy) : fmtDur(t.actual)} · edit</button></li>`).join('')}</ul>` : '<p class="muted">Nothing finished today. That\'s the honest count.</p>'}</div>`;
   if (S.recapDone[T]) {
     const moved = S.tasks.filter(t => t.status === 'open' && t.slot && t.slot.day > T);
     h += `<div class="card"><h2>Locked in</h2>${moved.length ? `<ul class="list">${moved.map(t => `<li><div class="grow">${esc(t.title)}</div><span class="pill warn">${dayLabel(t.slot.day)} ${fmtClock(t.slot.min)}</span></li>`).join('')}</ul>` : '<p class="muted">Nothing carried over.</p>'}</div>`;
@@ -2297,9 +2369,9 @@ function renderComposer(fresh) {
 }
 function taskMenu(id) {
   const t = S.tasks.find(x => x.id === id); if (!t) return;
-  UI.sheetKind = 'menu';
-  openSheet(`<h3>${esc(t.title)}</h3><div class="stack">
-    <label class="small muted">Name</label><input id="mTitle" value="${esc(t.title)}">
+  if (UI.sheetKind !== 'menu' || UI._sheetId !== id) $('#sheet').scrollTop = 0;
+  UI.sheetKind = 'menu'; UI._sheetId = id;
+  openSheet(`<div class="sheethead"><div class="titleedit">${ic('pen')}<input id="mTitle" data-id="${t.id}" value="${esc(t.title)}" aria-label="Task name"></div><button class="iconbtn sm" data-act="close" aria-label="Close">${ic('x')}</button></div><div class="stack">
     <div class="row split"><div><label class="small muted">Minutes total</label><input id="mEst" type="number" inputmode="numeric" value="${t.est}"></div><div><label class="small muted">How many (×)</label><input id="mQty" type="number" inputmode="numeric" min="1" value="${tq(t)}"></div></div>
     <label class="small muted">Size</label><div class="chips">${['s', 'm', 'l'].map(k => `<button class="chip ${(t.size || 'm') === k ? 'on' : ''}" data-act="size" data-id="${t.id}" data-v="${k}" data-menu="1">${SIZES[k].label}</button>`).join('')}</div>
     <button class="btn pri wide" data-act="mSave" data-id="${t.id}">Save</button>
@@ -2314,7 +2386,8 @@ function taskMenu(id) {
     <select id="depSel" data-id="${t.id}"><option value="">${(t.after || []).length ? 'Add another…' : 'Nothing. it can happen anytime'}</option>${openTasks().filter(x => x !== t && x.kind !== 'side' && !(t.after || []).includes(x.id)).map(x => `<option value="${x.id}">${esc(dispTitle(x))}</option>`).join('')}</select>
     <div class="sep"></div>
     <div class="row split"><button class="btn" data-act="pin" data-pin="today" data-id="${t.id}">Has to be today</button><button class="btn" data-act="pin" data-pin="later" data-id="${t.id}">Can wait</button></div>
-    <div class="row split"><button class="btn" data-act="moveTask" data-id="${t.id}">Move to tomorrow</button><button class="btn" data-act="markDone" data-id="${t.id}">Already done</button></div>
+    <div class="row split"><button class="btn" data-act="moveTask" data-id="${t.id}">Move to tomorrow</button><button class="btn" data-act="markDone" data-id="${t.id}">I already did it</button></div>
+    <button class="btn wide" data-act="byOther" data-id="${t.id}">${ic('user')} Someone else did it</button>
     <div class="row split"><button class="btn" data-act="handoff" data-id="${t.id}">Hand it off</button><button class="btn bad" data-act="drop" data-id="${t.id}">Drop it</button></div>
     <button class="btn wide" data-act="close">Close</button></div>`);
 }
@@ -2325,6 +2398,7 @@ function settingsSheet() {
     <label class="small muted">Stop time (every night)</label><input type="time" id="sStop" value="${S.set.stop}">
     <label class="small muted">Evening recap (blank = 45 min before stop)</label><input type="time" id="sRecap" value="${S.set.recap}">
     <div class="sep"></div>
+    <label class="row"><input type="checkbox" id="sLaundry" ${S.set.laundrySteps !== false ? 'checked' : ''} style="width:auto"> <span>Break laundry into steps (gather → washer → dryer → fold)</span></label>
     <label class="row"><input type="checkbox" id="sShare" ${S.set.share ? 'checked' : ''} style="width:auto"> <span>Show a button to send my recap to someone</span></label>
     <input id="sShareName" placeholder="their name" value="${esc(S.set.shareName)}">
     <input id="sSharePhone" type="tel" placeholder="their number (optional)" value="${esc(S.set.sharePhone)}">
@@ -2370,6 +2444,11 @@ document.addEventListener('click', async e => {
     case 'tPause': if (S.active && !S.active.pausedAt) { S.active.pausedAt = Date.now(); save(); scheduleLocalAlert(); toast(vary('pause', ['paused. kid first. the clock is frozen.', 'clock\'s frozen. go handle it.', 'paused. this won\'t count against you.', 'paused. come back when you can.'])); render(); } break;
     case 'tResume': if (S.active && S.active.pausedAt) { S.active.start += Date.now() - S.active.pausedAt; S.active.pausedAt = null; save(); scheduleLocalAlert(); toast(vary('resume', ['back on. clock\'s running.', 'resumed. pick it back up.', 'go. clock\'s live again.'])); render(); } break;
     case 'editDone': editDoneSheet(id); break;
+    case 'byOther': whoSheet(id); break;
+    case 'whoPick': { const t = S.tasks.find(x => x.id === id); const who = b.dataset.v || ($('#whoName') && $('#whoName').value.trim()); if (!who) { toast('type a name.'); break; } markDoneBy(t, who); closeSheet(); toast(`${shortName(t.title)} marked done by ${who}.`); render(); break; }
+    case 'setDoneBy': { const t = S.tasks.find(x => x.id === id); const who = b.dataset.v;
+      if (who) { markDoneBy(t, who); } else if (t.doneBy) { t.doneBy = null; t.actual = t.est; save(); }
+      editDoneSheet(id); render(); break; }
     case 'edAdj': { const el = $('#edMin'); el.value = Math.max(1, (+el.value || 0) + +b.dataset.m); const st = +$('#edEnd').dataset.start; const e2 = new Date(st + el.value * 60000); $('#edEnd').value = `${pad(e2.getHours())}:${pad(e2.getMinutes())}`; break; }
     case 'edSave': {
       const t = S.tasks.find(x => x.id === id); const m = Math.max(1, Math.round(+$('#edMin').value || 0)); if (!t || !m) break;
@@ -2378,13 +2457,13 @@ document.addEventListener('click', async e => {
     }
     case 'edUndo': {
       const t = S.tasks.find(x => x.id === id); if (!t) break;
-      removeRecords(t); t.status = 'open'; delete t.doneAt; delete t.doneDay; delete t.actual; UI.justDone = null;
+      removeRecords(t); t.status = 'open'; delete t.doneAt; delete t.doneDay; delete t.actual; delete t.doneBy; UI.justDone = null;
       save(); closeSheet(); toast(`${shortName(t.title)} is back on your list.`); render(); break;
     }
     case 'calImport': if (UI.sheetKind === 'add') closeSheet(); $('#calFile').click(); break;
     case 'calToggle': { const c = S.cals.find(x => x.id === id); c.on = !c.on; save(); render(); break; }
     case 'calDel': if (confirm('Remove this calendar from the app? Your real calendar is not touched.')) { S.cals = S.cals.filter(x => x.id !== id); save(); render(); } break;
-    case 'qa': { const t = addTask(b.dataset.v, { merge: true }); bumpAdd(t.title); delete t._merged; save(); const inSheet = UI.sheetKind === 'add'; if (inSheet) closeSheet(); toast(tq(t) > 1 ? `${t.title} ×${tq(t)}` : `Added ${t.title.toLowerCase()}`); render(); break; }
+    case 'qa': if (laundryWhole(b.dataset.v)) { addLaundryChain(b.dataset.v); bumpAdd(b.dataset.v); save(); if (UI.sheetKind === 'add') closeSheet(); toast('laundry added: gather → washer → dryer → fold.'); render(); break; } { const t = addTask(b.dataset.v, { merge: true }); bumpAdd(t.title); delete t._merged; save(); const inSheet = UI.sheetKind === 'add'; if (inSheet) closeSheet(); toast(tq(t) > 1 ? `${t.title} ×${tq(t)}` : `Added ${t.title.toLowerCase()}`); render(); break; }
     case 'qaEdit': UI.qaEdit = !UI.qaEdit; if (UI.sheetKind === 'add') { UI.qaEdit = false; } render(); break;
     case 'qaHide': S.qaHidden = [...new Set([...(S.qaHidden || []), b.dataset.v.toLowerCase()])]; save(); render(); break;
     case 'check': { const t = S.tasks.find(x => x.id === id); if (!t) break; const snap = JSON.stringify({ tasks: S.tasks, waiting: S.waiting, active: S.active }); t.status = 'done'; t.doneAt = Date.now(); t.doneDay = T; t.actual = t.est; UI.undo = { snap, lines: [`${t.title} done.`] }; save(); render(); break; }
@@ -2556,7 +2635,7 @@ document.addEventListener('click', async e => {
     case 'stopRecap': S.stopSeen[T] = true; save(); hideFull(); setTab('recap'); break;
     case 'notifPerm': try { await Notification.requestPermission(); } catch (er) {} settingsSheet(); break;
     case 'saveSettings':
-      S.set.stop = $('#sStop').value || S.set.stop; S.set.recap = $('#sRecap').value; S.set.share = $('#sShare').checked;
+      S.set.stop = $('#sStop').value || S.set.stop; S.set.recap = $('#sRecap').value; S.set.share = $('#sShare').checked; S.set.laundrySteps = $('#sLaundry').checked;
       S.set.shareName = $('#sShareName').value.trim(); S.set.sharePhone = $('#sSharePhone').value.trim();
       if (stopMin() > L().min) delete S.stopSeen[T];
       save(); closeSheet(); render(); break;
@@ -2577,6 +2656,7 @@ document.addEventListener('input', e => {
   }
 });
 document.addEventListener('change', e => {
+  if (e.target.id === 'mTitle' && e.target.dataset.id) { const t = S.tasks.find(x => x.id === e.target.dataset.id); const v = e.target.value.trim(); if (t && v && v !== t.title) { t.title = v[0].toUpperCase() + v.slice(1); if (t.status !== 'done') t.key = keyFor(t.title); save(); toast('renamed.'); render(); } return; }
   if (e.target.id === 'depSel' && e.target.value) { const t = S.tasks.find(x => x.id === e.target.dataset.id); t.after = [...new Set([...(t.after || []), e.target.value])]; save(); taskMenu(t.id); return; }
   if (e.target.classList && e.target.classList.contains('runck')) updRunTot();
   if (e.target.id === 'calFile' && e.target.files.length) { const fs = [...e.target.files]; e.target.value = ''; importCalendarFiles(fs); return; }
