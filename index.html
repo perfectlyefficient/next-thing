@@ -1437,6 +1437,7 @@ function handleInput(text) {
     { const bm = it.toLowerCase().match(new RegExp('\\b(busy|at work|working|out|gone|in meetings?|stuck at work|not home)\\b.*\\b(until|till|til|through)\\s+' + TIME_RE));
       if (bm) { const v = parseClock(bm[3].replace(/\./g, '')); if (v != null) { S.busyUntil = { day: L().T, min: v }; notes.push(`got it. nothing gets scheduled before ${fmtClock(v)} today.`); continue; } } }
     if (laundryWhole(it)) { const ch = addLaundryChain(it); ch.forEach(t => { made.push(t); madeSeg.push([t, segOf[ii]]); }); notes.push(`laundry split into steps: gather → washer → dryer → fold.`); bumpAdd(cleanTitle(it) || it); continue; }
+    { const st = LAUNDRY_STAGE(it.toLowerCase()); if (st >= 0 && catOf(it).id === 'laundry') { const dup = S.tasks.find(o => o.chain && (o.status === 'open' || o.status === 'missed') && LAUNDRY_STAGE(o.title.toLowerCase()) === st && Date.now() - o.created < 12 * 3600e3); if (dup) { const q = parseQtySize(it).qty; if (q > tq(dup)) { setQty(dup, q); notes.push(`${shortName(dup.title)} is ×${q} now.`); } continue; } } }
     const nt = addTask(it); madeSeg.push([nt, segOf[ii]]); if (nt._merged) { delete nt._merged; notes.push(`${shortName(nt.title)} is ×${tq(nt)} now.`); if (!made.includes(nt)) made.push(nt); continue; }
     made.push(nt);
     if (nt.slot && nt.slot.fixed) notes.push(`scheduled: ${shortName(nt.title)} ${dayLabel(nt.slot.day)} at ${fmtClock(nt.slot.min)}.`);
