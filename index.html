@@ -281,6 +281,17 @@ nav .dot{position:absolute;top:4px;right:calc(50% - 16px);width:8px;height:8px;b
 .sheet-bg.show{display:flex}
 .sheet{background:var(--card);width:100%;max-width:560px;border-radius:28px 28px 0 0;padding:18px 16px calc(env(safe-area-inset-bottom) + 20px);max-height:92vh;overflow:auto}
 .sheet h3{margin:0 0 10px;font-size:21px;font-family:var(--serif);font-weight:600}
+.savedbar{display:flex;gap:10px;align-items:flex-start;background:var(--good-soft);color:var(--ink);border-radius:14px;padding:10px 12px;margin:0 0 12px;font-size:14px}
+.savedbar .ic{color:var(--good);margin-top:2px}
+.remind{display:flex;gap:10px;align-items:flex-start;background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:12px}
+.remind .ic{color:var(--acc);margin-top:2px}.remind input{margin-top:6px;background:var(--card)}
+.avatar{width:38px;height:38px;flex:none;border-radius:50%;display:grid;place-items:center;background:var(--acc-soft);color:var(--acc);font-weight:700}
+.rvlist{list-style:none;margin:0;padding:0}
+.rvlist li{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}
+.rvlist li:first-child{border-top:0}
+.rvlist .cat .ic{color:var(--acc);width:18px;height:18px}
+.rvtitle{flex:1;min-width:0;padding:9px 10px;font-weight:600}
+.rvmin{position:relative;width:76px;flex:none}.rvmin input{padding:9px 28px 9px 8px;text-align:right}.rvmin i{position:absolute;right:8px;top:11px;font-style:normal;font-size:12px;color:var(--sub)}
 .titleedit{flex:1;display:flex;align-items:center;gap:8px;margin-right:10px;border-bottom:1px dashed var(--line)}
 .titleedit .ic{color:var(--sub);width:18px;height:18px}
 .titleedit input{border:0;background:transparent;padding:6px 0;font-family:var(--serif);font-size:22px;font-weight:600;border-radius:0}
@@ -329,6 +340,7 @@ const $ = (s, r = document) => r.querySelector(s);
 const uid = () => Math.random().toString(36).slice(2, 10);
 const pad = n => String(n).padStart(2, '0');
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const cap = x => x ? x[0].toUpperCase() + x.slice(1) : x;
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const rand = a => a[Math.floor(Math.random() * a.length)];
 const DAYS = ['sunday','monday','tuesday','wednesday','thursday','friday','saturday'];
@@ -1429,9 +1441,11 @@ function handleInput(text) {
     if (tryCommand(it, changes, notes)) continue;
     const d = parseDelegation(it);
     if (d) {
+      const same = S.waiting.filter(w => w.status === 'open' && w.person.toLowerCase() === d.person.toLowerCase());
+      const mt = same.length ? matchTasks(d.what, same.map(w => ({ id: w.id, title: w.what, key: keyFor(w.what) }))) : {};
+      if (mt.t) { deleg = S.waiting.find(w => w.id === mt.t.id); if (d.due && !deleg.due) deleg.due = d.due; UI.delegNew = false; notes.push(`Already handed off to ${cap(d.person)}: ${deleg.what}. Here it is.`); continue; }
       const w = { id: uid(), person: d.person, what: d.what, due: d.due, followAt: defaultFollow(d.due), status: 'open', created: Date.now(), sentAt: null, nudges: [], used: [], seenFollow: 0 };
-      S.waiting.push(w); deleg = w;
-      notes.push(`saved to waiting on: ${d.person} · ${d.what}${d.due ? ' · ' + dayLabel(d.due) : ''}.`);
+      S.waiting.push(w); deleg = w; UI.delegNew = true;
       continue;
     }
     { const bm = it.toLowerCase().match(new RegExp('\\b(busy|at work|working|out|gone|in meetings?|stuck at work|not home)\\b.*\\b(until|till|til|through)\\s+' + TIME_RE));
@@ -1458,10 +1472,13 @@ function handleInput(text) {
   if (changes.length) UI.undo = { snap, lines: changes };
   if (UI.newFromCmd) made.push(S.tasks.find(t => t.id === UI.newFromCmd));
   if (UI.startAfter) { const id = UI.startAfter; UI.startAfter = null; save(); startTask(id); return; }
-  if (made.length === 1 && !deleg) UI.quick = made[0].id;
-  else if (made.length > 1) UI.dump = made.map(t => t.id);
+  const fresh = [...new Set(made)].filter(t => t && S.tasks.includes(t));
+  if (fresh.length === 1 && !deleg) UI.quick = fresh[0].id;
+  else if (fresh.length > 1) { UI.review = { snap, ids: fresh.map(t => t.id), notes: UI.notes.slice() }; UI.notes = []; }
   render();
-  if (deleg) openComposer(deleg.id, 'ask', true);
+  if (UI.review) openReview();
+  if (deleg && !UI.review) openComposer(deleg.id, deleg.sentAt ? 'nudge' : 'ask', UI.delegNew);
+  else if (deleg) UI.pendingComposer = [deleg.id, deleg.sentAt ? 'nudge' : 'ask', UI.delegNew];
 }
 
 /* ---------------- laundry becomes steps ---------------- */
@@ -1487,6 +1504,26 @@ function addLaundryChain(raw) {
   }
   if (due) { prev.due = due; prev.dueTime = time; }
   return made;
+}
+
+/* ---------------- review before adding ---------------- */
+function openReview() {
+  const r = UI.review; if (!r) return; UI.sheetKind = 'review';
+  const ts = r.ids.map(id => S.tasks.find(t => t.id === id)).filter(Boolean);
+  openSheet(`<div class="sheethead"><h3>Review ${ts.length} item${ts.length === 1 ? '' : 's'}</h3></div>
+    <p class="muted" style="margin:0 0 10px">Fix names or minutes, remove anything you don't want, then add.</p>
+    ${r.notes.length ? `<div class="note small">${r.notes.map(esc).join('<br>')}</div>` : ''}
+    <ul class="rvlist">${ts.map(t => `<li><span class="cat">${catOf(t).icon}</span><input class="rvtitle" data-id="${t.id}" value="${esc(t.title)}" aria-label="Name">
+      <span class="rvmin"><input type="number" inputmode="numeric" min="1" class="rvest" data-id="${t.id}" value="${t.est}" aria-label="Minutes"><i>min</i></span>${tq(t) > 1 ? `<span class="qty">×${tq(t)}</span>` : ''}
+      <button class="mini" data-act="rvDel" data-id="${t.id}" aria-label="Remove">${ic('x')}</button></li>`).join('')}</ul>
+    <div class="row split" style="margin-top:14px"><button class="btn ghost" data-act="rvCancel">Cancel all</button><button class="btn pri" data-act="rvOk">${ic('check')} Add ${ts.length} to schedule</button></div>`);
+}
+function closeReview(keep) {
+  const r = UI.review; UI.review = null; closeSheet();
+  if (!keep) { const o = JSON.parse(r.snap); S.tasks = o.tasks; S.waiting = o.waiting; S.active = o.active; save(); toast('Nothing added.'); render(); return; }
+  const n = r.ids.filter(id => S.tasks.some(t => t.id === id)).length; save();
+  toast(`Added ${n} to your schedule.`); setTab('plan');
+  if (UI.pendingComposer) { const [id, k, f] = UI.pendingComposer; UI.pendingComposer = null; openComposer(id, k, f); }
 }
 
 /* ---------------- quick add: learns what you add most ---------------- */
@@ -1748,6 +1785,8 @@ function markDoneBy(t, who) {
   if (t.status === 'done' && !t.doneBy) removeRecords(t);
   t.status = 'done'; t.doneBy = who; t.doneAt = t.doneAt || Date.now(); t.doneDay = t.doneDay || L().T; t.actual = null;
   S.helpers = [...new Set([...(S.helpers || []), who])];
+  const ws = S.waiting.filter(w => w.status === 'open' && w.person.toLowerCase() === who.toLowerCase());
+  if (ws.length) { const mt = matchTasks(t.title, ws.map(w => ({ id: w.id, title: w.what, key: keyFor(w.what) }))); if (mt.t) { const w = S.waiting.find(x => x.id === mt.t.id); w.status = 'done'; w.doneAt = Date.now(); } }
   save();
 }
 function whoSheet(id) {
@@ -1952,7 +1991,7 @@ function viewHome() {
   else if (min >= recapMin() && !S.recapDone[T]) h += `<button class="alert" data-act="tab" data-tab="recap">${ic('moon')}<div><b>Evening recap is ready</b><br>One minute. Lock in tomorrow.</div>${ic('next')}</button>`;
   for (const w of S.waiting.filter(w => w.status === 'open' && w.followAt <= Date.now()).slice(0, 2)) {
     const over = w.due && w.due < T;
-    h += `<div class="alert ${over ? 'bad' : ''}">${ic('chat')}<div><b>${over ? `${esc(w.person)} is overdue` : `Nudge ${esc(w.person)}`}</b><br>${esc(w.what)}</div><button class="btn sm pri" data-act="compose" data-id="${w.id}" data-kind="${over ? 'overdue' : 'nudge'}">Text</button></div>`;
+    h += `<div class="alert ${over ? 'bad' : ''}">${ic('chat')}<div><b>${over ? `${esc(w.person)} is overdue` : `Nudge ${esc(w.person)}`}</b><br>${esc(w.what)}</div><button class="btn sm pri" data-act="compose" data-id="${w.id}" data-kind="${over ? 'overdue' : 'nudge'}">Text</button><button class="btn sm" data-act="wDone" data-id="${w.id}" aria-label="It's done">${ic('check')}</button></div>`;
   }
   { const soon = calBusy(T).find(b => b[0] > min - 1 && b[0] - min <= 60) || calBusy(T).find(b => b[0] <= min && b[1] > min);
     if (soon) h += `<div class="alert">${ic('cal')}<div><b>${esc(soon[2])}</b><br>${soon[0] <= min ? `happening now · until ${fmtClock(soon[1])}` : `at ${fmtClock(soon[0])} · in ${fmtDur(soon[0] - min)}`}</div></div>`; }
@@ -2060,7 +2099,7 @@ function viewSchedule() {
   const taskMin = ev.filter(e => e.type === 'task').reduce((a, e) => a + e.end - e.start, 0);
   h += `<div class="row between" style="margin:4px 2px 10px"><h3 class="ser big2">${day === T ? 'Today' : dayLabel(day)[0].toUpperCase() + dayLabel(day).slice(1)}</h3><span class="muted">${fmtDur(taskMin)} scheduled</span></div>`;
   const chain = day === T ? schedChain() : [];
-  if (chain.length >= 2 && !S.run) h += `<button class="btn pri wide" style="margin-bottom:12px" data-act="runSuggested" data-ids="${chain.map(t => t.id).join(',')}" data-label="Next block">${ic('bolt')} Race the next ${chain.length} · beat ${fmtClock(min + chain.reduce((a, t) => a + runTotalTarget(t), 0))}</button>`;
+  if (!S.run && openTasks().some(t => t.kind !== 'side')) h += `<div class="row split" style="margin-bottom:12px">${chain.length >= 2 ? `<button class="btn pri" data-act="runSuggested" data-ids="${chain.map(t => t.id).join(',')}" data-label="Next block">${ic('bolt')} Race next ${chain.length}</button>` : ''}<button class="btn" data-act="runBuild">${ic('bolt')} Build a run</button></div>`;
   if (day === T && S.busyUntil && S.busyUntil.day === T && S.busyUntil.min > min) h += `<div class="alert">${ic('clock')}<div>Nothing before ${fmtClock(S.busyUntil.min)} today.</div><button class="btn sm" data-act="clearBusy">Clear</button></div>`;
   const ad = calAllDay(day); if (ad.length) h += `<div class="chiprow" style="margin-top:-4px">${ad.map(e => `<span class="pill">${ic('cal')} ${esc(e.title)}</span>`).join('')}</div>`;
   if (!ev.length) h += `<div class="empty">${ic('cal')}<div>Nothing scheduled.<br><span class="muted">Tap + to add tasks.</span></div></div>`;
@@ -2100,59 +2139,36 @@ function viewSchedule() {
 }
 function viewPlan() {
   const { T, min } = L(); const tri = triage(); let h = '';
-  for (const n of UI.notes) h += `<div class="note">${esc(n)}</div>`;
-  const pv = UI.planView || 'sched';
-  h += `<div class="seg"><button class="${pv === 'sched' ? 'on' : ''}" data-act="planView" data-v="sched">Schedule</button><button class="${pv === 'list' ? 'on' : ''}" data-act="planView" data-v="list">List</button></div>`;
-  if (pv === 'list' && !S.run && openTasks().length) h += `<button class="btn pri wide" style="margin-bottom:12px" data-act="runBuild">${ic('bolt')} Build a run · beat the clock</button>`;
-  if (pv === 'sched') return h + viewSchedule();
-  const room = Math.max(0, stopMin() - min);
-  let verdict;
-  if (min >= stopMin()) verdict = `<div class="note bad">It's past stop time. Nothing else has to happen tonight.</div>`;
-  else if (tri.used > tri.cap) verdict = `<div class="note warn">You have about ${fmtDur(tri.cap)} of real time before ${fmtClock(stopMin())}. Today's must-dos are ${fmtDur(tri.used)}. That doesn't fit. Do them in order and the rest gets a slot tomorrow.</div>`;
-  else verdict = `<div class="note good">About ${fmtDur(tri.cap)} of real time before ${fmtClock(stopMin())}. Today's list is ${fmtDur(tri.used)}. That fits.</div>`;
-  if (tri.slammed) verdict += `<div class="note">Slammed week. Only the real must-dos are on today.</div>`;
-  h += verdict;
+  if (min >= stopMin()) h += `<div class="alert">${ic('moon')}<div><b>Past your stop time.</b><br>Nothing else has to happen tonight.</div></div>`;
+  else if (tri.today.length) {
+    const fits = tri.used <= tri.cap;
+    h += `<div class="alert ${fits ? '' : 'warnrow'}">${ic(fits ? 'check' : 'clock')}<div><b>${fits ? 'Today fits' : 'Today is overloaded'}</b><br>${fmtDur(tri.used)} of must-dos · about ${fmtDur(tri.cap)} of real time before ${fmtClock(stopMin())}.${fits ? '' : ' What doesn\'t fit rolls to tomorrow.'}${tri.slammed ? ' Slammed week: only real must-dos are on today.' : ''}</div></div>`;
+  }
   const lp = leavePlan();
   if (lp) {
-    h += `<div class="card"><h2>Leaving at ${fmtClock(lp.leaveAt)}</h2>`;
-    if (!lp.plan.length) h += `<p>${lp.late ? 'There\'s no time left before you leave. Just go.' : 'Nothing on the list has to happen before you leave.'}</p>`;
-    else h += `<ul class="list">${lp.plan.map(p => `<li><div class="grow"><div class="t">${esc(p.t.title)}</div><div class="small ${min > p.start ? '' : 'muted'}" style="${min > p.start ? 'color:var(--warn)' : ''}">start by ${fmtClock(p.start)} · ${fmtDur(p.t.est)}</div></div><button class="btn sm pri" data-act="start" data-id="${p.t.id}">Start</button></li>`).join('')}</ul>
-      <div class="small muted">10 min buffer before you walk out.</div>`;
-    if (lp.wait.length) h += `<div class="note warn">Won't fit before you leave: ${lp.wait.map(t => esc(shortName(t.title))).join(', ')}. ${lp.wait.length > 1 ? 'Those happen' : 'That happens'} after.</div>`;
-    h += `<button class="btn sm" data-act="clearLeave" style="margin-top:8px">Clear leave time</button></div>`;
+    h += `<div class="card"><div class="sechead"><h3 class="ser">Leaving at ${fmtClock(lp.leaveAt)}</h3><button class="link" data-act="clearLeave">Clear</button></div>`;
+    if (!lp.plan.length) h += `<p class="muted" style="margin:0">${lp.late ? 'No time left before you leave. Just go.' : 'Nothing has to happen before you leave.'}</p>`;
+    else h += `<ul class="tlist">${lp.plan.map(p => `<li class="trow"><span class="tbody"><span class="cat">${catOf(p.t).icon}</span><span><span class="t">${esc(p.t.title)}</span><span class="meta" style="${min > p.start ? 'color:var(--warn)' : ''}">start by ${fmtClock(p.start)} · ${fmtDur(p.t.est)}</span></span></span><button class="play" data-act="start" data-id="${p.t.id}">${ic('play')}</button></li>`).join('')}</ul>`;
+    if (lp.wait.length) h += `<p class="small muted" style="margin:8px 0 0">After you're back: ${lp.wait.map(t => esc(shortName(t.title))).join(', ')}.</p>`;
+    h += `</div>`;
   }
-  h += `<div class="card"><h2>Has to happen today</h2>${tri.today.length ? `<ul class="list">${groupRows(tri.today, x => taskRow(x.t, x.why + (x.fits ? '' : ' · won\'t fit tonight')))}</ul>` : '<p class="muted">Nothing has to happen today. That\'s real.</p>'}</div>`;
-  h += `<div class="card"><h2>Can wait</h2>${tri.later.length ? `<ul class="list">${groupRows(tri.later, x => taskRow(x.t, x.why))}</ul>` : '<p class="muted">Nothing here.</p>'}</div>`;
-  if (tri.drop.length) h += `<div class="card"><h2>Could drop</h2><p class="small muted">Be honest. Would anything bad happen if these just didn't?</p><ul class="list">${tri.drop.map(x => `<li><div class="grow"><div class="t">${esc(x.t.title)}</div><div class="small muted">${esc(x.why)}</div></div><button class="btn sm bad" data-act="drop" data-id="${x.t.id}">Drop</button><button class="btn sm" data-act="pin" data-pin="later" data-id="${x.t.id}">Keep</button></li>`).join('')}</ul></div>`;
-  const sched = S.tasks.filter(t => t.status === 'open' && t.kind !== 'side' && ((t.slot && t.slot.fixed) || t.dueTime != null))
-    .map(t => ({ t, k: t.slot && t.slot.fixed ? t.slot.day + pad(Math.floor(t.slot.min / 60)) + pad(t.slot.min % 60) : t.due + pad(Math.floor(t.dueTime / 60)) + pad(t.dueTime % 60) }))
-    .filter(x => x.k.slice(0, 10) >= T).sort((a, b) => a.k.localeCompare(b.k));
-  if (sched.length) h += `<div class="card"><h2>Scheduled</h2><ul class="list">${sched.map(({ t }) => taskRow(t, t.slot && t.slot.fixed ? `${dayLabel(t.slot.day)} at ${fmtClock(t.slot.min)}` : `due ${dayLabel(t.due)} by ${fmtClock(t.dueTime)} · start by ${fmtClock(startBy(t))}`)).join('')}</ul></div>`;
-  // today's schedule
-  const side = planSide().blocks.filter(b => b.day === T);
-  const slots = S.tasks.filter(t => t.status === 'open' && t.slot && t.slot.day === T);
-  if (side.length || slots.length) {
-    const ev = side.map(b => ({ s: b.start, label: `${b.name} until ${fmtClock(b.end)}` })).concat(slots.map(t => ({ s: t.slot.min, label: `${t.title} (hard slot)` }))).sort((a, b) => a.s - b.s);
-    h += `<div class="card"><h2>Today's schedule</h2><div class="blocks">${ev.map(e => `<div class="b"><span>${esc(e.label)}</span><span class="muted">${fmtClock(e.s)}</span></div>`).join('')}</div></div>`;
-  }
-  const done = S.tasks.filter(t => t.status === 'done' && t.doneDay === T);
-  if (done.length) h += `<details class="card"><summary>Done today (${done.length})</summary><ul class="list">${done.map(t => `<li><div class="grow">${esc(t.title)}</div><span class="muted small">${fmtDur(t.actual)}</span></li>`).join('')}</ul></details>`;
+  h += viewSchedule();
+  if (tri.drop.length) h += `<div class="card"><h3 class="ser">Could drop</h3><p class="small muted" style="margin:4px 0 6px">Not on the schedule. Would anything bad happen if these just didn't?</p><ul class="tlist">${tri.drop.map(x => `<li class="trow"><button class="tbody" data-act="taskMenu" data-id="${x.t.id}"><span class="cat">${catOf(x.t).icon}</span><span><span class="t">${esc(x.t.title)}</span><span class="meta">${esc(x.why)}</span></span></button><button class="btn sm bad" data-act="drop" data-id="${x.t.id}">Drop</button><button class="btn sm" data-act="pin" data-pin="later" data-id="${x.t.id}">Keep</button></li>`).join('')}</ul></div>`;
   return h;
 }
 
 function viewWait() {
   const { T } = L(); let h = '';
   const open = S.waiting.filter(w => w.status === 'open').sort((a, b) => a.followAt - b.followAt);
-  h += `<div class="note small">To hand something off, type it on Now: “I need my husband to take the car in by Friday”.</div>`;
-  if (!open.length) h += `<div class="card"><p class="muted">You're not waiting on anyone right now.</p></div>`;
+  h += `<button class="btn pri wide" style="margin-bottom:12px" data-act="handoffNew">${ic('plus')} Hand something off</button>`;
+  if (!open.length) h += `<div class="empty">${ic('chat')}<div>You're not waiting on anyone.<br><span class="muted">Try “I need my husband to take the car in by Friday”.</span></div></div>`;
   for (const w of open) {
     const over = w.due && w.due < T; const follow = w.followAt <= Date.now();
-    h += `<div class="card"><div class="row" style="justify-content:space-between"><div class="big">${esc(w.person)}</div>${over ? '<span class="pill bad">overdue</span>' : follow ? '<span class="pill warn">nudge time</span>' : ''}</div>
-      <div>${esc(w.what)}</div>
-      <div class="small muted" style="margin:4px 0 10px">${w.due ? `due ${dayLabel(w.due)}` : 'no due date'} · ${w.sentAt ? `asked ${msLabel(w.sentAt)}` : 'not asked yet'} · I'll remind you ${msLabel(w.followAt)}</div>
-      ${over ? `<div class="note bad">This was due ${dayLabel(w.due)} and it hasn't happened. A fresh nudge is ready.</div>` : ''}
-      <div class="row split"><button class="btn ${follow || !w.sentAt ? 'pri' : ''}" data-act="compose" data-id="${w.id}" data-kind="${!w.sentAt ? 'ask' : over ? 'overdue' : 'nudge'}">${!w.sentAt ? 'Text to ask' : 'Nudge text'}</button><button class="btn" data-act="wDone" data-id="${w.id}">Done</button></div>
-      <div class="row" style="margin-top:8px"><button class="btn sm" data-act="wEdit" data-id="${w.id}">Change reminder</button><button class="btn sm" data-act="wIcs" data-id="${w.id}">Add reminder to phone</button><button class="btn sm" data-act="wDel" data-id="${w.id}">Remove</button></div></div>`;
+    const status = over ? ['bad', 'Overdue'] : follow ? ['warn', 'Nudge now'] : w.sentAt ? ['good', `Asked ${dayLabel(dayKey(new Date(w.sentAt)))}`] : ['', 'Not asked yet'];
+    h += `<div class="card"><div class="row between"><div class="row" style="gap:10px;flex-wrap:nowrap"><span class="avatar">${esc(w.person[0].toUpperCase())}</span><div><b>${esc(w.person[0].toUpperCase() + w.person.slice(1))}</b><div class="small">${esc(w.what)}</div></div></div><span class="pill ${status[0]}">${status[1]}</span></div>
+      <div class="meta" style="margin:8px 0 10px">${w.due ? `due ${dayLabel(w.due)} · ` : ''}reminder ${msLabel(w.followAt)}</div>
+      <div class="row split"><button class="btn ${follow || !w.sentAt ? 'pri' : ''}" data-act="compose" data-id="${w.id}" data-kind="${!w.sentAt ? 'ask' : over ? 'overdue' : 'nudge'}">${ic('chat')} ${!w.sentAt ? 'Text' : 'Nudge'}</button><button class="btn" data-act="wDone" data-id="${w.id}">${ic('check')} Done</button></div>
+      <div style="text-align:center;margin-top:6px"><button class="link small" data-act="wDel" data-id="${w.id}">Remove</button></div></div>`;
   }
   const done = S.waiting.filter(w => w.status === 'done').slice(-5).reverse();
   if (done.length) h += `<details class="card"><summary>Recently done</summary><ul class="list">${done.map(w => `<li><div class="grow">${esc(w.person)} · ${esc(w.what)}</div></li>`).join('')}</ul></details>`;
@@ -2343,6 +2359,7 @@ function checkIn() {
 }
 function openComposer(wid, kind, fresh) {
   const w = S.waiting.find(x => x.id === wid); if (!w) return;
+  if (!UI.comp || UI.comp.wid !== wid) UI.compFresh = false;
   UI.comp = UI.comp && UI.comp.wid === wid && UI.comp.kind === kind ? UI.comp : { wid, kind, tone: 'casual', len: 'short' };
   const d = draftText(w, kind, UI.comp.tone, UI.comp.len, w.used || []);
   UI.comp.text = d.text; UI.comp.id = d.id; UI.sheetKind = 'comp';
@@ -2350,24 +2367,24 @@ function openComposer(wid, kind, fresh) {
 }
 function renderComposer(fresh) {
   const c = UI.comp; const w = S.waiting.find(x => x.id === c.wid); if (!w) return;
-  const phone = phoneFor(w.person);
+  const phone = phoneFor(w.person); const P = w.person[0].toUpperCase() + w.person.slice(1);
   const fl = new Date(w.followAt); const flv = `${fl.getFullYear()}-${pad(fl.getMonth()+1)}-${pad(fl.getDate())}T${pad(fl.getHours())}:${pad(fl.getMinutes())}`;
-  openSheet(`<h3>${c.kind === 'ask' ? `Text ${esc(w.person)}` : c.kind === 'overdue' ? `Overdue nudge for ${esc(w.person)}` : `Nudge ${esc(w.person)}`}</h3>
+  const title = c.kind === 'ask' ? `Text ${esc(P)}` : c.kind === 'overdue' ? `${esc(P)} is overdue` : `Nudge ${esc(P)}`;
+  UI.compFresh = fresh || UI.compFresh;
+  openSheet(`<div class="sheethead"><h3>${title}</h3><button class="iconbtn sm" data-act="close" aria-label="Close">${ic('x')}</button></div>
+    ${UI.compFresh ? `<div class="savedbar">${ic('check')}<div><b>Saved to Waiting on</b><br>${esc(P)} · ${esc(w.what)}${w.due ? ` · due ${dayLabel(w.due)}` : ''}</div></div>` : `<p class="muted" style="margin:0 0 10px">${esc(w.what)}${w.due ? ` · due ${dayLabel(w.due)}` : ''}${w.sentAt ? ` · asked ${msLabel(w.sentAt)}` : ''}</p>`}
+    <label class="lbl">Message</label>
     <textarea id="compText" rows="3">${esc(c.text)}</textarea>
-    <div class="chips" style="margin:10px 0">${['casual','sweet','direct'].map(t => `<button class="chip ${c.tone === t ? 'on' : ''}" data-act="tone" data-v="${t}">${t}</button>`).join('')}
-      <span style="width:8px"></span>${['short','long'].map(t => `<button class="chip ${c.len === t ? 'on' : ''}" data-act="len" data-v="${t}">${t === 'long' ? 'longer' : 'short'}</button>`).join('')}
-      <button class="chip" data-act="reword">↻ different wording</button></div>
-    <label class="small muted">${esc(w.person)}'s number (saved on this phone only, optional)</label>
-    <input type="tel" id="compPhone" value="${esc(phone)}" placeholder="leave blank to pick in Messages" style="margin:4px 0 10px">
-    <a class="btn pri wide" id="smsLink" href="${smsHref(phone, c.text)}" data-act="sent">Open in Messages</a>
-    <p class="small muted" style="text-align:center">Nothing sends until you hit send in Messages.</p>
-    <div class="sep"></div>
-    <label class="small muted">Remind me to follow up</label>
-    <input type="datetime-local" id="compFollow" value="${flv}" style="margin:4px 0 8px">
-    <div class="row split"><button class="btn sm" data-act="saveFollow">Save reminder time</button><button class="btn sm" data-act="wIcs" data-id="${w.id}">Add to phone calendar</button></div>
-    ${fresh ? `<p class="small muted">Default: ${w.due ? 'the day before it\'s due' : 'in 2 days'}. When it's time, a nudge text will be ready here.</p>` : ''}
-    <button class="btn wide" style="margin-top:10px" data-act="close">Close</button>`);
+    <div class="row between" style="margin:8px 0 12px"><div class="segm">${['casual', 'sweet', 'direct'].map(t => `<button class="${c.tone === t ? 'on' : ''}" data-act="tone" data-v="${t}">${t}</button>`).join('')}</div>
+      <div class="row" style="gap:6px"><button class="chip" data-act="len" data-v="${c.len === 'long' ? 'short' : 'long'}">${c.len === 'long' ? 'shorter' : 'longer'}</button><button class="chip" data-act="reword">↻ reword</button></div></div>
+    ${phone ? '' : `<input type="tel" id="compPhone" placeholder="${esc(P)}'s number (optional)" style="margin-bottom:10px">`}
+    ${phone ? `<input type="hidden" id="compPhone" value="${esc(phone)}">` : ''}
+    <a class="btn pri wide go" id="smsLink" href="${smsHref(phone, c.text)}" data-act="sent">${ic('chat')} Open in Messages</a>
+    <p class="small muted" style="text-align:center;margin:6px 0 12px">Nothing sends until you hit send there.</p>
+    <div class="remind">${ic('bell')}<div style="flex:1"><b>Remind me to follow up</b><input type="datetime-local" id="compFollow" value="${flv}"></div></div>
+    <div class="row split" style="margin-top:12px"><button class="btn" data-act="wDone" data-id="${w.id}">${ic('check')} It's already done</button><button class="btn" data-act="wIcs" data-id="${w.id}">${ic('cal')} Phone alert</button></div>`);
 }
+
 function taskMenu(id) {
   const t = S.tasks.find(x => x.id === id); if (!t) return;
   if (UI.sheetKind !== 'menu' || UI._sheetId !== id) $('#sheet').scrollTop = 0;
@@ -2411,7 +2428,8 @@ function settingsSheet() {
     <input type="file" id="importFile" accept="application/json" style="display:none">
     <button class="btn pri wide" data-act="saveSettings">Save</button>
     <button class="btn bad wide" data-act="reset">Erase everything</button>
-    <p class="small muted">Everything lives on this phone only. No account, nothing sent anywhere.</p></div>`);
+    <button class="btn wide" data-act="checkUpdate">Check for updates</button>
+    <p class="small muted">Everything lives on this phone only. No account, nothing sent anywhere. Version ${APP_VERSION}.</p></div>`);
 }
 function checkStop() {
   const { T, min } = L();
@@ -2442,6 +2460,10 @@ document.addEventListener('click', async e => {
     case 'close': closeSheet(); render(); break;
     case 'obDone': S.set.stop = $('#obStop').value || S.set.stop; S.onboarded = true; save(); render(); $('#inp')?.focus(); break;
     case 'openAdd': openAdd(); break;
+    case 'checkUpdate': checkForUpdates(); break;
+    case 'rvOk': closeReview(true); break;
+    case 'rvCancel': closeReview(false); break;
+    case 'rvDel': { S.tasks = S.tasks.filter(t => t.id !== id); S.tasks.forEach(t => { if (t.after) t.after = t.after.filter(x => x !== id); }); UI.review.ids = UI.review.ids.filter(x => x !== id); if (!UI.review.ids.length) { closeReview(true); break; } openReview(); break; }
     case 'tPause': if (S.active && !S.active.pausedAt) { S.active.pausedAt = Date.now(); save(); scheduleLocalAlert(); toast(vary('pause', ['paused. kid first. the clock is frozen.', 'clock\'s frozen. go handle it.', 'paused. this won\'t count against you.', 'paused. come back when you can.'])); render(); } break;
     case 'tResume': if (S.active && S.active.pausedAt) { S.active.start += Date.now() - S.active.pausedAt; S.active.pausedAt = null; save(); scheduleLocalAlert(); toast(vary('resume', ['back on. clock\'s running.', 'resumed. pick it back up.', 'go. clock\'s live again.'])); render(); } break;
     case 'editDone': editDoneSheet(id); break;
@@ -2576,12 +2598,13 @@ document.addEventListener('click', async e => {
         w.followAt = w.due && w.due > t0 ? defaultFollow(w.due) : Date.now() + 24 * 3600e3;
         if (w.followAt <= Date.now()) w.followAt = Date.now() + 24 * 3600e3;
       }
-      save(); setTimeout(() => { closeSheet(); render(); }, 400); break;
+      const askedMsg = UI.comp.kind === 'ask' ? 'Marked as asked.' : 'Nudge logged.';
+      save(); setTimeout(() => { closeSheet(); toast(`${askedMsg} I'll remind you ${msLabel(w.followAt)}.`); render(); }, 400); break;
     }
-    case 'saveFollow': { const w = S.waiting.find(x => x.id === UI.comp.wid); const v = $('#compFollow').value; if (v) { w.followAt = new Date(v).getTime(); save(); toast(`I'll remind you ${msLabel(w.followAt)}.`); } break; }
+    case 'saveFollowX': { const w = S.waiting.find(x => x.id === UI.comp.wid); const v = $('#compFollow').value; if (v) { w.followAt = new Date(v).getTime(); save(); toast(`I'll remind you ${msLabel(w.followAt)}.`); } break; }
     case 'wEdit': { const w = S.waiting.find(x => x.id === id); openComposer(id, w.sentAt ? 'nudge' : 'ask'); break; }
     case 'wIcs': { const w = S.waiting.find(x => x.id === id); const d = draftText(w, w.sentAt ? 'nudge' : 'ask', 'casual', 'short', w.used || []); downloadIcs(`Nudge ${w.person}: ${w.what}`, w.followAt, `Text ready: "${d.text}"`, smsHref(phoneFor(w.person), d.text)); break; }
-    case 'wDone': { const w = S.waiting.find(x => x.id === id); w.status = 'done'; w.doneAt = Date.now(); save(); toast(`${w.person} did it. off the list.`); render(); break; }
+    case 'wDone': { const w = S.waiting.find(x => x.id === id); w.status = 'done'; w.doneAt = Date.now(); save(); if (UI.sheetKind === 'comp') closeSheet(); toast(`Done. ${cap(w.person)}'s nudge is cleared.`); render(); break; }
     case 'wDel': { S.waiting = S.waiting.filter(x => x.id !== id); save(); render(); break; }
     case 'sideSave': {
       const txt = ($('#sideInp')?.value || '').trim(); setDraft('sideInp', '');
@@ -2657,6 +2680,9 @@ document.addEventListener('input', e => {
   }
 });
 document.addEventListener('change', e => {
+  if (e.target.classList && e.target.classList.contains('rvtitle')) { const t = S.tasks.find(x => x.id === e.target.dataset.id); const v = e.target.value.trim(); if (t && v) { t.title = v[0].toUpperCase() + v.slice(1); t.key = keyFor(t.title); } return; }
+  if (e.target.classList && e.target.classList.contains('rvest')) { const t = S.tasks.find(x => x.id === e.target.dataset.id); const v = Math.round(+e.target.value); if (t && v > 0) { setEst(t, v); t.estSrc = 'you set it'; } return; }
+  if (e.target.id === 'compFollow' && UI.comp) { const w = S.waiting.find(x => x.id === UI.comp.wid); if (w && e.target.value) { w.followAt = new Date(e.target.value).getTime(); save(); toast(`Reminder set for ${msLabel(w.followAt)}.`); } return; }
   if (e.target.id === 'mTitle' && e.target.dataset.id) { const t = S.tasks.find(x => x.id === e.target.dataset.id); const v = e.target.value.trim(); if (t && v && v !== t.title) { t.title = v[0].toUpperCase() + v.slice(1); if (t.status !== 'done') t.key = keyFor(t.title); save(); toast('renamed.'); render(); } return; }
   if (e.target.id === 'depSel' && e.target.value) { const t = S.tasks.find(x => x.id === e.target.dataset.id); t.after = [...new Set([...(t.after || []), e.target.value])]; save(); taskMenu(t.id); return; }
   if (e.target.classList && e.target.classList.contains('runck')) updRunTot();
@@ -2667,7 +2693,7 @@ document.addEventListener('change', e => {
   }
 });
 document.addEventListener('keydown', e => { if (e.target.id === 'inp' && e.key === 'Enter' && !e.shiftKey && (e.metaKey || e.ctrlKey)) { e.preventDefault(); $('[data-act="go"]').click(); } });
-$('#sheetbg').addEventListener('click', e => { if (e.target.id === 'sheetbg' && UI.sheetKind !== 'checkin') { closeSheet(); render(); } });
+$('#sheetbg').addEventListener('click', e => { if (e.target.id === 'sheetbg' && UI.sheetKind === 'review') { closeReview(true); return; } if (e.target.id === 'sheetbg' && UI.sheetKind !== 'checkin') { closeSheet(); render(); } });
 
 /* ---------------- drag to reorder the schedule ---------------- */
 let DRAG = null;
@@ -2771,7 +2797,17 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) { au
 autoRecapMissedDays();
 render();
 scheduleLocalAlert();
-if ('serviceWorker' in navigator && location.protocol.startsWith('http')) { navigator.serviceWorker.register('sw.js').catch(() => {}); }
+const APP_VERSION = '17';
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  const hadController = !!navigator.serviceWorker.controller; let reloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadController && !reloaded) { reloaded = true; location.reload(); } });
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => { r.update().catch(() => {}); document.addEventListener('visibilitychange', () => { if (!document.hidden) r.update().catch(() => {}); }); }).catch(() => {});
+}
+async function checkForUpdates() {
+  toast('Checking for updates…');
+  try { const r = await navigator.serviceWorker.getRegistration(); if (r) await r.update(); const ks = await caches.keys(); await Promise.all(ks.map(k => caches.delete(k))); } catch (e) {}
+  setTimeout(() => location.reload(), 600);
+}
 </script>
 </body>
 </html>
